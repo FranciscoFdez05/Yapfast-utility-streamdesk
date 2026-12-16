@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+# Windows no ejecuta bien un .cmd con finales de linea de Unix, ni Linux un .sh con los de Windows
+*.cmd text eol=crlf
+*.sh text eol=lf

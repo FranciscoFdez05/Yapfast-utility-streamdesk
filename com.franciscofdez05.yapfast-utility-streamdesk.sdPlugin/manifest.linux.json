@@ -1,0 +1,12 @@
+{
+	"OS": [
+		{
+			"Platform": "linux"
+		}
+	],
+	"ApplicationsToMonitor": {
+		"linux": [
+			"yapfast"
+		]
+	}
+}

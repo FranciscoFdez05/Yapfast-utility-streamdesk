@@ -1,0 +1,32 @@
+[package]
+name = "stream-desk"
+version = "0.1.0"
+description = "Local bridge between Yapfast and the yapfast-utility-streamdesk Stream Deck plugin"
+edition = "2024"
+rust-version = "1.85"
+license = "GPL-3.0-or-later"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# The version the PDK uses, named here so the unit tests build without the PDK.
+serde_json = "1"
+
+# The PDK links host functions that only exist inside Yapfast, so a native
+# build, which is what the unit tests are, leaves it out.
+[target.'cfg(target_family = "wasm")'.dependencies]
+# Pinned to one commit: the PDK is not published on crates.io.
+yapfast-pdk = { git = "https://github.com/yapfast/plugins", rev = "525a6f21bd3b6036d9e3dc6a5406dcca19c94929" }
+
+# The same profile as the official plugins workspace: size matters more than
+# speed because the module's pages count against the person's memory budget.
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[workspace]

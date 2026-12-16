@@ -1,0 +1,159 @@
+import fs from "node:fs";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import type { KeyImage } from "../src/ui/key-view";
+import { loadKeyImages } from "../src/ui/image-library";
+import { FakeHost, hosts, pluginDirectory } from "./fake-host";
+import { FakeCall, FakeYapfast } from "./fake-yapfast";
+
+const images = loadKeyImages(pluginDirectory);
+const cleanups: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+	for (const cleanup of cleanups.splice(0).reverse()) {
+		await cleanup();
+	}
+});
+
+async function startAll(name: keyof typeof hosts, language?: string) {
+	const call = new FakeCall();
+	const yapfast = new FakeYapfast(call.handle);
+	await yapfast.listen();
+	cleanups.push(() => yapfast.close());
+	const host = await FakeHost.start(name, { port: String(yapfast.port), token: yapfast.token }, language);
+	cleanups.push(() => host.stop());
+	const commands = () => yapfast.heard.filter((line) => line.startsWith("POST"));
+	const shows = (key: string, image: KeyImage, title?: string) =>
+		vi.waitFor(
+			() => {
+				expect(host.sentTo(key, "setImage").at(-1)?.image === images[image], `${key} shows ${image}`).toBe(true);
+				expect(host.sentTo(key, "setTitle").at(-1)?.title).toBe(title);
+			},
+			{ timeout: 8_000 },
+		);
+	return { call, yapfast, host, commands, shows };
+}
+
+// These run `bin/plugin.js`, so `npm run build` comes first.
+describe.each(Object.keys(hosts) as (keyof typeof hosts)[])("the built plugin under %s", (name) => {
+	it("draws the real state and carries out the keys", async () => {
+		const { call, host, commands, shows } = await startAll(name);
+		for (const key of ["mute", "deafen", "leave"]) {
+			host.key("willAppear", key);
+		}
+		await shows("mute", "mic-on");
+		await shows("deafen", "sound-on");
+		await shows("leave", "call-leave");
+
+		call.change({ speaking: true });
+		await shows("mute", "mic-speaking");
+		host.key("keyDown", "mute");
+		await shows("mute", "mic-muted");
+		host.key("keyDown", "deafen");
+		await shows("deafen", "sound-off");
+		host.key("keyDown", "leave");
+		await shows("leave", "call-idle", "No call");
+		expect(commands()).toEqual(["POST /v1/mute/toggle", "POST /v1/deafen/toggle", "POST /v1/call/leave"]);
+
+		host.key("keyDown", "mute");
+		await vi.waitFor(() => expect(host.sentTo("mute", "showAlert")).toHaveLength(1));
+		expect(host.printed).toBe("");
+	});
+
+	it("opens the microphone while a key is held, and closes it if the key goes away", async () => {
+		const { host, commands, shows } = await startAll(name);
+		host.key("willAppear", "hold");
+		await shows("hold", "mic-on");
+		host.key("keyDown", "hold");
+		host.key("keyUp", "hold");
+		await vi.waitFor(() => expect(commands()).toEqual(["POST /v1/mute/off", "POST /v1/mute/on"]));
+
+		host.key("keyDown", "hold");
+		host.key("willDisappear", "hold");
+		await vi.waitFor(() => expect(commands().slice(2)).toEqual(["POST /v1/mute/off", "POST /v1/mute/on"]));
+	});
+
+	it("push to mute leaves a microphone that was muted as it was", async () => {
+		const { call, host, commands, shows } = await startAll(name);
+		host.key("willAppear", "hold", { mode: "mute" });
+		await shows("hold", "mic-on");
+		host.key("keyDown", "hold", { mode: "mute" });
+		host.key("keyUp", "hold", { mode: "mute" });
+		await vi.waitFor(() => expect(commands()).toEqual(["POST /v1/mute/on", "POST /v1/mute/off"]));
+
+		call.change({ muted: true });
+		await shows("hold", "mic-muted");
+		host.key("keyDown", "hold", { mode: "mute" });
+		host.key("keyUp", "hold", { mode: "mute" });
+		await vi.waitFor(() => expect(commands()).toHaveLength(3));
+		call.change({ speaking: false });
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		expect(commands()).toHaveLength(3);
+	});
+
+	it("push to mute never opens a microphone it did not close", async () => {
+		const { call, host, commands, shows } = await startAll(name);
+		call.change({ inCall: false });
+		host.key("willAppear", "hold", { mode: "mute" });
+		await shows("hold", "mic-idle", "No call");
+		host.key("keyDown", "hold", { mode: "mute" });
+		host.key("keyUp", "hold", { mode: "mute" });
+		await vi.waitFor(() => expect(host.sentTo("hold", "showAlert")).toHaveLength(1));
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		expect(commands()).toEqual(["POST /v1/mute/on"]);
+	});
+
+	it("explains what is wrong, on the key and in the property inspector, until it is fixed", async () => {
+		const { host, yapfast, shows } = await startAll(name, "es");
+		const settings = host.globalSettings;
+		host.key("willAppear", "mute");
+		host.key("propertyInspectorDidAppear", "mute");
+		await shows("mute", "mic-on");
+
+		host.saveGlobalSettings({ ...settings, token: "" });
+		await shows("mute", "warning", "Sin token");
+		host.saveGlobalSettings({ ...settings, token: "wrong" });
+		await shows("mute", "warning", "Token\nerróneo");
+		host.saveGlobalSettings(settings);
+		await shows("mute", "mic-on");
+
+		host.send({ event: "sendToPlugin", action: "com.franciscofdez05.yapfast-utility-streamdesk.mute", context: "mute", payload: { event: "getStatus" } });
+		await vi.waitFor(() =>
+			expect(host.sentTo("mute", "sendToPropertyInspector").at(-1)).toEqual({ event: "status", isConnected: true, message: "Conectado a Yapfast." }),
+		);
+
+		await yapfast.close();
+		await shows("mute", "warning", "Yapfast\ncerrado");
+		host.send({ event: "applicationDidLaunch", payload: { application: "yapfast.exe" } });
+		await shows("mute", "warning", "Plugin\ninactivo");
+	}, 15_000);
+});
+
+describe("the manifest, read as OpenDeck reads it", () => {
+	const read = (name: string) => JSON.parse(fs.readFileSync(path.join(pluginDirectory, name), "utf8"));
+
+	it("runs natively on Linux and watches the Linux process", () => {
+		// `read_manifest` merges `manifest.<os>.json`, and a `.js` code path is what makes it use Node.
+		const manifest = { ...read("manifest.json"), ...read("manifest.linux.json") };
+		expect(manifest.OS).toEqual([{ Platform: "linux" }]);
+		expect(manifest.ApplicationsToMonitor.linux).toEqual(["yapfast"]);
+		expect(manifest.CodePath).toBe("bin/plugin.js");
+	});
+
+	it("names only files that exist, with the case Linux asks for", () => {
+		const manifest = read("manifest.json");
+		const exists = (relativePath: string) => {
+			const { dir, base } = path.parse(path.join(pluginDirectory, relativePath));
+			return fs.readdirSync(dir).includes(base);
+		};
+		const pictures: string[] = [manifest.Icon, manifest.CategoryIcon];
+		for (const action of manifest.Actions) {
+			pictures.push(action.Icon, ...action.States.map((state: { Image: string }) => state.Image));
+			expect(exists(action.PropertyInspectorPath), action.PropertyInspectorPath).toBe(true);
+		}
+		for (const picture of pictures) {
+			expect(exists(`${picture}.png`) && exists(`${picture}@2x.png`), picture).toBe(true);
+		}
+	});
+});

@@ -1,0 +1,63 @@
+import { supportedProtocol } from "../config";
+
+/** The account's own part of the call, as the Yapfast plugin reports it. */
+export type CallState = {
+	revision: string;
+	inCall: boolean;
+	muted: boolean;
+	deafened: boolean;
+	serverMuted: boolean;
+	speaking: boolean;
+};
+
+/** What a key can ask for, and the route that does it. */
+export const commandPaths = {
+	toggleMute: "/v1/mute/toggle",
+	muteOn: "/v1/mute/on",
+	muteOff: "/v1/mute/off",
+	toggleDeafen: "/v1/deafen/toggle",
+	leaveCall: "/v1/call/leave",
+} as const;
+
+export type BridgeCommand = keyof typeof commandPaths;
+
+/** Why the bridge could not be used. */
+export type BridgeFailure = "unreachable" | "unauthorized" | "incompatible" | "notResponding" | "notInCall" | "commandFailed";
+
+/** A failed exchange with the bridge, named by what the user can do about it. */
+export class BridgeError extends Error {
+	/**
+	 * @param failure What went wrong.
+	 * @param detail Text for the log. It must never hold the token.
+	 */
+	constructor(
+		public readonly failure: BridgeFailure,
+		detail: string,
+	) {
+		super(`${failure}: ${detail}`);
+		this.name = "BridgeError";
+	}
+}
+
+/**
+ * Reads a state answer.
+ * @param value Decoded body of the answer.
+ * @returns The state.
+ * @throws {BridgeError} `incompatible` when the body is not a state of a supported protocol, which is
+ * also what another program listening on the same port looks like.
+ */
+export function parseCallState(value: unknown): CallState {
+	const body = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>;
+	if (body.protocol !== supportedProtocol || typeof body.revision !== "string") {
+		throw new BridgeError("incompatible", `unexpected protocol ${String(body.protocol)}`);
+	}
+
+	return {
+		revision: body.revision,
+		inCall: body.inCall === true,
+		muted: body.muted === true,
+		deafened: body.deafened === true,
+		serverMuted: body.serverMuted === true,
+		speaking: body.speaking === true,
+	};
+}

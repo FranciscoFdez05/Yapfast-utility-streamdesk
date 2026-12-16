@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+	<head>
+		<title>Yapfast</title>
+		<meta charset="utf-8" />
+		<script src="sdpi-components.js"></script>
+		<script src="connection.js"></script>
+	</head>
+
+	<body>
+		<sdpi-item label="__MSG_mode__">
+			<sdpi-select setting="mode" default="talk">
+				<option value="talk">__MSG_modeTalk__</option>
+				<option value="mute">__MSG_modeMute__</option>
+			</sdpi-select>
+		</sdpi-item>
+		<sdpi-item label="__MSG_token__">
+			<sdpi-password setting="token" global></sdpi-password>
+		</sdpi-item>
+		<sdpi-item label="__MSG_port__">
+			<sdpi-textfield setting="port" global placeholder="28765" maxlength="5"></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item label="__MSG_status__">
+			<span id="status" role="status" style="color: #d8d8d8; font: 9pt sans-serif; line-height: 1.4"></span>
+		</sdpi-item>
+	</body>
+</html>

@@ -1,0 +1,60 @@
+{
+	"Name": "Yapfast Utility Streamdesk",
+	"Description": "Silenciar, ensordecer, pulsar para hablar y salir de la llamada en Yapfast, con teclas que muestran el estado real.",
+	"Category": "Yapfast Utility Streamdesk",
+	"com.franciscofdez05.yapfast-utility-streamdesk.mute": {
+		"Name": "Silenciar micrófono",
+		"Tooltip": "Silencia o activa tu micrófono en Yapfast."
+	},
+	"com.franciscofdez05.yapfast-utility-streamdesk.deafen": {
+		"Name": "Ensordecer",
+		"Tooltip": "Te ensordece o te devuelve el sonido en Yapfast."
+	},
+	"com.franciscofdez05.yapfast-utility-streamdesk.hold": {
+		"Name": "Mantener micrófono",
+		"Tooltip": "Abre o cierra el micrófono mientras mantienes la tecla."
+	},
+	"com.franciscofdez05.yapfast-utility-streamdesk.leave": {
+		"Name": "Salir de la llamada",
+		"Tooltip": "Sale de la llamada de voz en la que estás."
+	},
+	"Localization": {
+		"status": {
+			"noCall": {
+				"title": "Sin llamada"
+			},
+			"connecting": {
+				"title": "",
+				"detail": "Conectando..."
+			},
+			"connected": {
+				"title": "",
+				"detail": "Conectado a Yapfast."
+			},
+			"notConfigured": {
+				"title": "Sin token",
+				"detail": "Pega el token de la página del plugin en Yapfast y comprueba que el puerto está entre 1024 y 65535."
+			},
+			"appClosed": {
+				"title": "Yapfast\ncerrado",
+				"detail": "No hay nada escuchando en ese puerto. Abre Yapfast y activa su plugin Stream Desk."
+			},
+			"pluginOffline": {
+				"title": "Plugin\ninactivo",
+				"detail": "Yapfast está abierto, pero su plugin Stream Desk no está escuchando. Actívalo, activa Allow powerful plugins en Advanced y comprueba el puerto."
+			},
+			"unauthorized": {
+				"title": "Token\nerróneo",
+				"detail": "Yapfast ha rechazado el token. Cópialo otra vez de la página del plugin."
+			},
+			"incompatible": {
+				"title": "Versión\nerrónea",
+				"detail": "Otro programa usa ese puerto o el plugin de Yapfast es de otra versión. Comprueba el puerto y actualiza los dos plugins."
+			},
+			"notResponding": {
+				"title": "Sin\nrespuesta",
+				"detail": "Yapfast ha recibido la petición, pero su plugin no ha contestado. Reinicia el plugin en Yapfast."
+			}
+		}
+	}
+}

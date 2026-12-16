@@ -1,0 +1,67 @@
+import streamDeck from "@elgato/streamdeck";
+
+import type { ActionServices } from "./actions/bridge-action";
+import { HoldMicrophoneAction } from "./actions/hold-microphone-action";
+import { LeaveCallAction, ToggleDeafenAction, ToggleMuteAction } from "./actions/press-actions";
+import { BridgeClient } from "./bridge/bridge-client";
+import { BridgeMonitor } from "./bridge/bridge-monitor";
+import { parseConnectionSettings } from "./settings/connection-settings";
+import { loadKeyImages } from "./ui/image-library";
+
+// Finer levels write every message to the log, the settings with the token among them.
+streamDeck.logger.setLevel("info");
+
+const reportError = (error: unknown): void => {
+	streamDeck.logger.warn(error instanceof Error ? error.message : String(error));
+};
+const monitor = new BridgeMonitor((settings) => new BridgeClient(settings), reportError);
+const translate = (key: string): string => streamDeck.i18n.translate(key);
+
+/** Tells the open property inspector, if any, how the connection is. */
+const sendStatus = async (): Promise<void> => {
+	const { status } = monitor.snapshot;
+	await streamDeck.ui.sendToPropertyInspector({
+		event: "status",
+		isConnected: status === "connected",
+		message: translate(`status.${status}.detail`),
+	});
+};
+
+const services: ActionServices = {
+	monitor,
+	// Both programs start the plugin in its own folder.
+	images: loadKeyImages(process.cwd()),
+	translate,
+	reportError,
+	sendStatus,
+};
+
+streamDeck.actions.registerAction(new ToggleMuteAction(services));
+streamDeck.actions.registerAction(new ToggleDeafenAction(services));
+streamDeck.actions.registerAction(new HoldMicrophoneAction(services));
+streamDeck.actions.registerAction(new LeaveCallAction(services));
+
+streamDeck.system.onApplicationDidLaunch(() => monitor.setAppRunning(true));
+streamDeck.system.onApplicationDidTerminate(() => monitor.setAppRunning(false));
+streamDeck.ui.onDidAppear(() => void sendStatus());
+monitor.onChange(() => void sendStatus());
+
+let lastSettings = "";
+streamDeck.settings.onDidReceiveGlobalSettings((ev) => applySettings(ev.settings));
+
+await streamDeck.connect();
+applySettings(await streamDeck.settings.getGlobalSettings());
+
+/**
+ * Connects with the stored settings. The same ones arrive more than once, as OpenDeck also sends the
+ * event for settings that were asked for.
+ * @param stored Global settings.
+ */
+function applySettings(stored: Parameters<typeof parseConnectionSettings>[0]): void {
+	const settings = parseConnectionSettings(stored);
+	const signature = JSON.stringify(settings ?? null);
+	if (signature !== lastSettings) {
+		lastSettings = signature;
+		monitor.configure(settings);
+	}
+}

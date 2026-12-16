@@ -1,0 +1,102 @@
+{
+	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+	"Name": "Yapfast Utility Streamdesk",
+	"Version": "0.1.0.0",
+	"Author": "Francisco",
+	"Actions": [
+		{
+			"Name": "Toggle mute",
+			"UUID": "com.franciscofdez05.yapfast-utility-streamdesk.mute",
+			"Icon": "imgs/actions/mute",
+			"Tooltip": "Mutes or unmutes your microphone in Yapfast.",
+			"PropertyInspectorPath": "ui/connection.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/mic-on",
+					"TitleAlignment": "bottom",
+					"FontSize": 11
+				}
+			]
+		},
+		{
+			"Name": "Toggle deafen",
+			"UUID": "com.franciscofdez05.yapfast-utility-streamdesk.deafen",
+			"Icon": "imgs/actions/deafen",
+			"Tooltip": "Deafens or undeafens you in Yapfast.",
+			"PropertyInspectorPath": "ui/connection.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/sound-on",
+					"TitleAlignment": "bottom",
+					"FontSize": 11
+				}
+			]
+		},
+		{
+			"Name": "Hold microphone",
+			"UUID": "com.franciscofdez05.yapfast-utility-streamdesk.hold",
+			"Icon": "imgs/actions/hold",
+			"Tooltip": "Opens or closes the microphone while the key is held.",
+			"PropertyInspectorPath": "ui/hold.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/mic-on",
+					"TitleAlignment": "bottom",
+					"FontSize": 11
+				}
+			],
+			"SupportedInMultiActions": false
+		},
+		{
+			"Name": "Leave call",
+			"UUID": "com.franciscofdez05.yapfast-utility-streamdesk.leave",
+			"Icon": "imgs/actions/leave",
+			"Tooltip": "Leaves the voice call you are in.",
+			"PropertyInspectorPath": "ui/connection.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/call-leave",
+					"TitleAlignment": "bottom",
+					"FontSize": 11
+				}
+			]
+		}
+	],
+	"Category": "Yapfast Utility Streamdesk",
+	"CategoryIcon": "imgs/plugin/category",
+	"CodePath": "bin/plugin.js",
+	"Description": "Mute, deafen, push to talk and leave the call in Yapfast, with keys that show the real state.",
+	"Icon": "imgs/plugin/plugin",
+	"URL": "https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "24"
+	},
+	"ApplicationsToMonitor": {
+		"windows": [
+			"yapfast.exe"
+		]
+	},
+	"UUID": "com.franciscofdez05.yapfast-utility-streamdesk"
+}

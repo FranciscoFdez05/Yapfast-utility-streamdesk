@@ -1,0 +1,41 @@
+{
+	"Localization": {
+		"status": {
+			"noCall": {
+				"title": "No call"
+			},
+			"connecting": {
+				"title": "",
+				"detail": "Connecting..."
+			},
+			"connected": {
+				"title": "",
+				"detail": "Connected to Yapfast."
+			},
+			"notConfigured": {
+				"title": "No token",
+				"detail": "Paste the token from the plugin's page in Yapfast, and check that the port is between 1024 and 65535."
+			},
+			"appClosed": {
+				"title": "Yapfast\nclosed",
+				"detail": "Nothing is listening on that port. Open Yapfast and turn on its Stream Desk plugin."
+			},
+			"pluginOffline": {
+				"title": "Plugin\noffline",
+				"detail": "Yapfast is open but its Stream Desk plugin is not listening. Turn the plugin on, turn on Allow powerful plugins in Advanced, and check the port."
+			},
+			"unauthorized": {
+				"title": "Wrong\ntoken",
+				"detail": "Yapfast refused the token. Copy it again from the plugin's page."
+			},
+			"incompatible": {
+				"title": "Wrong\nversion",
+				"detail": "Something else is using that port, or the Yapfast plugin is another version. Check the port and update both plugins."
+			},
+			"notResponding": {
+				"title": "No\nanswer",
+				"detail": "Yapfast took the request but its plugin did not answer. Restart the plugin in Yapfast."
+			}
+		}
+	}
+}
