@@ -53,7 +53,7 @@ It is two plugins that talk to each other: one for the Stream Deck and one for Y
 
 ### Quick way
 
-1. Install [Node.js 24](https://nodejs.org) and download this project.
+1. Download this project. The installer builds the plugin itself and needs [Node.js](https://nodejs.org) 22.12 or later. On Windows, if it is missing, it offers to install it with winget.
 2. On Windows, double-click `instalar.cmd` and type `1` for Elgato Stream Deck or `2` for OpenDeck. On Linux, run `sh instalar.sh`, which installs to OpenDeck.
 3. Follow what the window says (in Spanish). The Yapfast plugin is installed by hand, because Yapfast asks for your permission; the steps are below.
 

@@ -53,7 +53,7 @@ Son dos plugins que se hablan entre ellos: uno para el Stream Deck y otro para Y
 
 ### Forma rápida
 
-1. Instala [Node.js 24](https://nodejs.org) y descarga este proyecto.
+1. Descarga este proyecto. El instalador compila el plugin por sí mismo y necesita [Node.js](https://nodejs.org) 22.12 o superior. En Windows, si no lo tienes, te ofrece instalarlo con winget.
 2. En Windows, haz doble clic en `instalar.cmd` y escribe `1` para Elgato Stream Deck o `2` para OpenDeck. En Linux, ejecuta `sh instalar.sh`, que instala en OpenDeck.
 3. Sigue las indicaciones de la ventana. El plugin de Yapfast se instala a mano, porque Yapfast pide tu permiso, y la ventana te dice los pasos y el archivo.
 
