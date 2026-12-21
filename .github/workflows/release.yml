@@ -32,6 +32,10 @@ jobs:
             "manifest.json" = (Get-Content com.franciscofdez05.yapfast-utility-streamdesk.sdPlugin/manifest.json -Raw | ConvertFrom-Json).Version -replace '\.0$', ''
             "yapfast-plugin.json" = (Get-Content yapfast-plugin/yapfast-plugin.json -Raw | ConvertFrom-Json).version
           }
+          # La insignia de versión de los README se escribe a mano.
+          foreach ($readme in "README.md", "README.en.md") {
+            $versions[$readme] = [regex]::Match((Get-Content $readme -Raw), 'badge/versi(?:%C3%B3|o)n-([0-9.]+)-').Groups[1].Value
+          }
           foreach ($file in $versions.Keys) {
             if ($versions[$file] -ne $expected) {
               throw "La etiqueta ${{ github.ref_name }} no coincide con la versión $($versions[$file]) de $file"
