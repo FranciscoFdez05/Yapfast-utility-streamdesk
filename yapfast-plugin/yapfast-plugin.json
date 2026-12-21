@@ -2,7 +2,7 @@
   "api": 1,
   "id": "com.franciscofdez05.yapfast-utility-streamdesk",
   "name": "Stream Desk",
-  "version": "0.1.0",
+  "version": "0.8.0",
   "description": "Lets the yapfast-utility-streamdesk plugin for Stream Deck and OpenDeck show and change your mute and deafen, and leave the call, over a local endpoint only this computer can reach.",
   "authors": ["Francisco"],
   "license": "GPL-3.0-or-later",

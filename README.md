@@ -51,7 +51,15 @@ Son dos plugins que se hablan entre ellos: uno para el Stream Deck y otro para Y
 
 ## 📦 Guía de instalación ⚙
 
-### Forma rápida
+### Forma rápida: descargar la versión ya compilada
+
+1. En la [última versión](https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest), descarga `com.franciscofdez05.yapfast-utility-streamdesk.streamDeckPlugin` y `yapfast-plugin.zip`.
+2. Haz doble clic en el `.streamDeckPlugin` y confirma la instalación. En OpenDeck, ábrelo desde **Plugins** e instala desde archivo.
+3. Descomprime `yapfast-plugin.zip` en una carpeta y sigue el [apartado 1](#1-plugin-de-yapfast-en-todos-los-casos) eligiendo el `plugin.wasm` de esa carpeta.
+
+No hace falta Node.js para compilar. Para actualizar, repite lo mismo con la versión nueva.
+
+### Con el instalador, desde el código
 
 1. Descarga este proyecto. El instalador compila el plugin por sí mismo y necesita [Node.js](https://nodejs.org) 22.12 o superior. En Windows, si no lo tienes, te ofrece instalarlo con winget.
 2. En Windows, haz doble clic en `instalar.cmd` y escribe `1` para Elgato Stream Deck o `2` para OpenDeck. En Linux, ejecuta `sh instalar.sh`, que instala en OpenDeck.
@@ -72,7 +80,7 @@ El permiso para escuchar es de los que Yapfast llama *powerful*. Aquí solo abre
 
 ### 2a. Windows con Elgato Stream Deck
 
-1. Consigue el archivo `.streamDeckPlugin` (ver [Compilar desde el código](#compilar-desde-el-código)).
+1. Descarga el archivo `.streamDeckPlugin` de la [última versión](https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest), o compílalo (ver [Compilar desde el código](#compilar-desde-el-código)).
 2. Haz doble clic en él y confirma la instalación.
 3. Busca la categoría **Yapfast Utility Streamdesk** en la lista de acciones.
 
