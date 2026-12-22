@@ -9,7 +9,7 @@
 <h1 align="center">Yapfast-utility-streamdesk</h1>
 
 <p align="center">
-	<a href="https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest"><img src="https://img.shields.io/badge/version-0.8.0-5B6EE1" alt="Version 0.8.0" /></a>
+	<a href="https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest"><img src="https://img.shields.io/badge/version-0.9.0-5B6EE1" alt="Version 0.9.0" /></a>
 	<img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 and 11" />
 	<img src="https://img.shields.io/badge/Linux-with%20OpenDeck-FCC624" alt="Linux with OpenDeck" />
 	<img src="https://img.shields.io/badge/Stream%20Deck-7.1%2B-14181D" alt="Stream Deck 7.1 or later" />
@@ -41,7 +41,7 @@ It is two plugins that talk to each other: one for the Stream Deck and one for Y
 
 ## 🖥 Requirements
 
-- **Yapfast nightly `0.6.0-nightly` or later.** The stable 0.5.1 has no plugins. Nightlies are on [Yapfast's releases page](https://github.com/yapfast/yapfast/releases), marked *Pre-release*.
+- **Yapfast nightly `0.6.0-nightly.20261222.32` or later.** The stable 0.5.1 has no plugins, and earlier nightlies only take the old plugin format (WebAssembly). Nightlies are on [Yapfast's releases page](https://github.com/yapfast/yapfast/releases), marked *Pre-release*.
 - One of these combinations:
 
 | System | Software | Also needed |
@@ -56,7 +56,7 @@ It is two plugins that talk to each other: one for the Stream Deck and one for Y
 
 1. From the [latest release](https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest), download `com.franciscofdez05.yapfast-utility-streamdesk.streamDeckPlugin` and `yapfast-plugin.zip`.
 2. Double-click the `.streamDeckPlugin` and confirm. In OpenDeck, open **Plugins** and install it from file.
-3. Unzip `yapfast-plugin.zip` into a folder and follow [section 1](#1-yapfast-plugin-always), picking the `plugin.wasm` in that folder.
+3. Unzip `yapfast-plugin.zip` into a folder and follow [section 1](#1-yapfast-plugin-always), picking the `plugin.js` in that folder.
 
 No Node.js is needed to build anything. To update, do the same with the new release.
 
@@ -72,7 +72,7 @@ To update, do the same again. To do everything by hand, follow these sections.
 
 1. Download this repository.
 2. In Yapfast, open **Settings > Plugins > Advanced** and turn on **Allow powerful plugins**.
-3. On the same tab, press **Install a plugin** and pick `yapfast-plugin/plugin.wasm`. Leave the file in its folder: Yapfast also reads the `yapfast-plugin.json` beside it.
+3. On the same tab, press **Install a plugin** and pick `yapfast-plugin/plugin.js`. Leave the file in its folder: Yapfast also reads the `yapfast-plugin.json` and `icon.webp` beside it.
 4. Review the permissions, install it and turn it on under **Installed**.
 5. Accept the red dialog that asks to listen on this computer. If you say no, turn the plugin off and on and it asks again.
 6. Under **Installed > Stream Desk > Details**, press **Copy token**.
@@ -121,7 +121,7 @@ The file is written to `dist/`.
 | `npm run lint` | Checks style and types |
 | `npm run icons` | Draws the icons again |
 
-The Yapfast plugin comes built. Building it again takes Python 3 and [rustup](https://rustup.rs): `python yapfast-plugin/build.py`.
+The Yapfast plugin is plain JavaScript with no build step: `yapfast-plugin/plugin.js` is the file that gets installed as it is.
 
 ## 📋 User guide 🕹
 
@@ -160,9 +160,9 @@ Yapfast takes the port from the plugin's manifest. If 28765 is busy, Yapfast say
 
 ## 🤝 Contributing 🤝
 
-Issues and pull requests are welcome. Before sending changes, run `npm run build`, `npm run lint`, `npm test` and, in `yapfast-plugin/`, `cargo test`. Then go through the [manual checklist](docs/checklist-pruebas.md) (in Spanish).
+Issues and pull requests are welcome. Before sending changes, run `npm run build`, `npm run lint` and `npm test`. Then go through the [manual checklist](docs/checklist-pruebas.md) (in Spanish).
 
-The tests start the built plugin under a simulated host that follows Elgato's and OpenDeck's protocols. If the `YAPFAST_PLUGINS` variable holds the path of the `yapfast-plugins` executable Yapfast ships, they also test `plugin.wasm` inside it.
+The tests start the built plugin under a simulated host that follows Elgato's and OpenDeck's protocols. If the `YAPFAST_PLUGINS` variable holds the path of the `yapfast-plugins` executable Yapfast ships, they also test `plugin.js` inside it.
 
 ## 📜 License
 

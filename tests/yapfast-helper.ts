@@ -1,6 +1,6 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 
 import { FakeYapfast, type Incoming } from "./fake-yapfast";
@@ -14,7 +14,7 @@ const headerBytes = 13;
 type Frame = Record<string, unknown> & { t: string; call?: number; request?: { method: string; payload: Record<string, unknown> } };
 
 /**
- * Runs the Yapfast plugin in Yapfast's own helper, `yapfast-plugins run`, and stands where the app
+ * Runs the Yapfast plugin (plugin API 2) in Yapfast's own helper, `yapfast-plugins run`, and stands where the app
  * would: answers its calls and serves its endpoint. The frames are a 13-byte header (u32 length, u8
  * kind, u64 id, little-endian) and a JSON payload, as the official harness speaks them.
  */
@@ -28,7 +28,6 @@ export class YapfastHelper {
 	clockMs = 1_767_225_600_000;
 	endpoint?: FakeYapfast;
 	private readonly manifest = JSON.parse(fs.readFileSync(path.join(yapfastPluginDirectory, "yapfast-plugin.json"), "utf8"));
-	private readonly cacheDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "yapfast-helper-"));
 	private readonly process: ChildProcess;
 	private readonly waiting = new Map<number, Incoming>();
 	private buffer = Buffer.alloc(0);
@@ -37,7 +36,7 @@ export class YapfastHelper {
 	private onActivated = (): void => {};
 
 	constructor(helperPath: string) {
-		this.process = spawn(helperPath, ["run", "--cache", this.cacheDirectory, "--store", yapfastPluginDirectory], {
+		this.process = spawn(helperPath, ["run", "--store", yapfastPluginDirectory], {
 			stdio: ["pipe", "pipe", "ignore"],
 		});
 		this.process.stdout?.on("data", (chunk: Buffer) => this.read(chunk));
@@ -48,11 +47,12 @@ export class YapfastHelper {
 			this.onActivated = resolve;
 			this.process.once("exit", () => reject(new Error(`the helper stopped: ${this.problems.join()} after ${this.calls.join()}`)));
 		});
-		this.write(1, { t: "hello", api: 1 });
+		this.write(1, { t: "hello", api: 2 });
+		const scriptPath = path.join(yapfastPluginDirectory, this.manifest.script);
 		this.write(requestFrame, {
 			t: "activate",
 			plugin: this.manifest.id,
-			load: { wasm: path.join(yapfastPluginDirectory, "plugin.wasm"), memory_pages: this.manifest.limits.memory_pages, wasi: false },
+			load: { script: scriptPath, script_sha256: createHash("sha256").update(fs.readFileSync(scriptPath)).digest("hex"), memory_pages: this.manifest.limits.memory_pages },
 		});
 		await activated;
 	}
@@ -77,7 +77,6 @@ export class YapfastHelper {
 			await exited;
 		}
 		await this.endpoint?.close();
-		fs.rmSync(this.cacheDirectory, { recursive: true, force: true });
 	}
 
 	private write(kind: number, message: Record<string, unknown>, id = this.nextFrame++): void {

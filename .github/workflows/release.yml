@@ -1,11 +1,12 @@
-# Al subir una etiqueta vX.Y.Z compila el plugin, pasa los tests y publica en una release
+# Al subir una etiqueta X.Y.Z (o vX.Y.Z) compila el plugin, pasa los tests y publica en una release
 # el .streamDeckPlugin y el plugin de Yapfast, para instalarlos sin Node.js ni compilar.
 name: Release
 
 on:
   push:
     tags:
-      - "v*"
+      - "v[0-9]*"
+      - "[0-9]*"
 
 permissions:
   contents: write
@@ -48,12 +49,12 @@ jobs:
       - run: npm run validate
       - run: npm run pack
 
-      # Yapfast lee el manifest y el icono que están junto al .wasm, así que van juntos en el zip.
+      # Yapfast lee el manifest y el icono que están junto al plugin.js, así que van juntos en el zip.
       - name: Empaquetar el plugin de Yapfast
         shell: pwsh
         run: >
           Compress-Archive -DestinationPath dist/yapfast-plugin.zip
-          -Path yapfast-plugin/plugin.wasm, yapfast-plugin/yapfast-plugin.json, yapfast-plugin/icon.webp
+          -Path yapfast-plugin/plugin.js, yapfast-plugin/yapfast-plugin.json, yapfast-plugin/icon.webp
 
       - name: Publicar la release
         shell: pwsh

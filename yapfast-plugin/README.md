@@ -2,7 +2,7 @@
 
 The Yapfast half of [Yapfast-utility-streamdesk](https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk). It lets the project's Stream Deck and OpenDeck plugin show your mute and deafen, change them, and leave the call.
 
-Needs a Yapfast with plugins, which means `0.6.0-nightly` or later.
+Needs a Yapfast with plugin API 2, which means `0.6.0-nightly.20261222.32` or later.
 
 ## Permissions
 
@@ -36,13 +36,10 @@ Commands outside a call answer 409. The state names no channel and no person.
 
 ## Build and test
 
-```sh
-python build.py   # writes plugin.wasm
-cargo test        # the logic that needs no Yapfast
-```
+There is nothing to build: `plugin.js` is plain JavaScript for plugin API 2 and is installed as it is.
 
-The module also runs inside Yapfast's own `yapfast-plugins` helper in the tests of the [whole project](..). The harness of the official plugins repository can't do it yet: it answers each call once, and `net.listen` answers once per request.
+The tests of the [whole project](..) run it inside Yapfast's own `yapfast-plugins` helper when `YAPFAST_PLUGINS` holds that program's path.
 
 ## License
 
-GPL-3.0-or-later, as the Yapfast plugin development kit it is built with.
+GPL-3.0-or-later.

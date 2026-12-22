@@ -4,7 +4,7 @@ Repite la parte común en cada combinación. Hace falta una llamada de voz de ve
 
 ## Preparación
 
-- [ ] Yapfast `0.6.0-nightly` o superior, con la sesión iniciada.
+- [ ] Yapfast `0.6.0-nightly.20261222.32` o posterior, con la sesión iniciada.
 - [ ] Plugin Stream Desk instalado y activo. Su página muestra `Listening on http://127.0.0.1:28765/`.
 - [ ] Token copiado.
 
@@ -59,4 +59,4 @@ Repite la parte común en cada combinación. Hace falta una llamada de voz de ve
 
 ## Qué está probado sin intervención
 
-`npm test` arranca el plugin compilado con los protocolos simulados de Elgato y de OpenDeck, y `plugin.wasm` dentro del ejecutable `yapfast-plugins` si `YAPFAST_PLUGINS` tiene su ruta. No cubre los programas reales, un Stream Deck físico, la ventana de Yapfast ni una llamada.
+`npm test` arranca el plugin compilado con los protocolos simulados de Elgato y de OpenDeck, y `plugin.js` dentro del ejecutable `yapfast-plugins` si `YAPFAST_PLUGINS` tiene su ruta. No cubre los programas reales, un Stream Deck físico, la ventana de Yapfast ni una llamada.

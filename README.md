@@ -9,7 +9,7 @@
 <h1 align="center">Yapfast-utility-streamdesk</h1>
 
 <p align="center">
-	<a href="https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest"><img src="https://img.shields.io/badge/versi%C3%B3n-0.8.0-5B6EE1" alt="Versión 0.8.0" /></a>
+	<a href="https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest"><img src="https://img.shields.io/badge/versi%C3%B3n-0.9.0-5B6EE1" alt="Versión 0.9.0" /></a>
 	<img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 y 11" />
 	<img src="https://img.shields.io/badge/Linux-con%20OpenDeck-FCC624" alt="Linux con OpenDeck" />
 	<img src="https://img.shields.io/badge/Stream%20Deck-7.1%2B-14181D" alt="Stream Deck 7.1 o superior" />
@@ -41,7 +41,7 @@ Son dos plugins que se hablan entre ellos: uno para el Stream Deck y otro para Y
 
 ## 🖥 Requisitos
 
-- **Yapfast nightly `0.6.0-nightly` o superior.** La versión estable 0.5.1 no admite plugins. Las nightly están en las [versiones de Yapfast](https://github.com/yapfast/yapfast/releases), marcadas como *Pre-release*.
+- **Yapfast nightly `0.6.0-nightly.20261222.32` o posterior.** La versión estable 0.5.1 no admite plugins, y las nightly anteriores solo admiten el formato antiguo de plugins (WebAssembly). Las nightly están en las [versiones de Yapfast](https://github.com/yapfast/yapfast/releases), marcadas como *Pre-release*.
 - Una de estas combinaciones:
 
 | Sistema | Programa | Requisito extra |
@@ -56,7 +56,7 @@ Son dos plugins que se hablan entre ellos: uno para el Stream Deck y otro para Y
 
 1. En la [última versión](https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest), descarga `com.franciscofdez05.yapfast-utility-streamdesk.streamDeckPlugin` y `yapfast-plugin.zip`.
 2. Haz doble clic en el `.streamDeckPlugin` y confirma la instalación. En OpenDeck, ábrelo desde **Plugins** e instala desde archivo.
-3. Descomprime `yapfast-plugin.zip` en una carpeta y sigue el [apartado 1](#1-plugin-de-yapfast-en-todos-los-casos) eligiendo el `plugin.wasm` de esa carpeta.
+3. Descomprime `yapfast-plugin.zip` en una carpeta y sigue el [apartado 1](#1-plugin-de-yapfast-en-todos-los-casos) eligiendo el `plugin.js` de esa carpeta.
 
 No hace falta Node.js para compilar. Para actualizar, repite lo mismo con la versión nueva.
 
@@ -72,7 +72,7 @@ Para actualizar, repite lo mismo. Si prefieres hacerlo todo a mano, sigue estos 
 
 1. Descarga este repositorio.
 2. En Yapfast, abre **Settings > Plugins > Advanced** y activa **Allow powerful plugins**.
-3. En la misma pestaña, pulsa **Install a plugin** y elige `yapfast-plugin/plugin.wasm`. Deja el archivo en su carpeta, porque Yapfast lee también el `yapfast-plugin.json` que está al lado.
+3. En la misma pestaña, pulsa **Install a plugin** y elige `yapfast-plugin/plugin.js`. Deja el archivo en su carpeta, porque Yapfast lee también el `yapfast-plugin.json` y el `icon.webp` que están al lado.
 4. Revisa los permisos, instálalo y actívalo en **Installed**.
 5. Acepta el aviso rojo que pide permiso para escuchar en este equipo. Si dices que no, apaga y enciende el plugin para que lo pida otra vez.
 6. En **Installed > Stream Desk > Details**, pulsa **Copy token**.
@@ -121,7 +121,7 @@ El archivo queda en `dist/`.
 | `npm run lint` | Revisa el estilo y los tipos |
 | `npm run icons` | Vuelve a dibujar los iconos |
 
-El plugin de Yapfast ya viene compilado. Para volver a hacerlo hacen falta Python 3 y [rustup](https://rustup.rs): `python yapfast-plugin/build.py`.
+El plugin de Yapfast es JavaScript sin compilar: `yapfast-plugin/plugin.js` es el archivo que se instala tal cual.
 
 ## 📋 Guía de uso 🕹
 
@@ -160,9 +160,9 @@ Yapfast fija el puerto en el manifest del plugin. Si el 28765 está ocupado, Yap
 
 ## 🤝 Contribuciones 🤝
 
-Las incidencias y los pull requests son bienvenidos. Antes de enviar cambios, ejecuta `npm run build`, `npm run lint`, `npm test` y, en `yapfast-plugin/`, `cargo test`. Después repasa la [checklist de pruebas manuales](docs/checklist-pruebas.md).
+Las incidencias y los pull requests son bienvenidos. Antes de enviar cambios, ejecuta `npm run build`, `npm run lint` y `npm test`. Después repasa la [checklist de pruebas manuales](docs/checklist-pruebas.md).
 
-Los tests arrancan el plugin compilado con un anfitrión simulado que sigue los protocolos de Elgato y de OpenDeck. Si la variable `YAPFAST_PLUGINS` tiene la ruta del ejecutable `yapfast-plugins` que trae Yapfast, prueban también `plugin.wasm` dentro de él.
+Los tests arrancan el plugin compilado con un anfitrión simulado que sigue los protocolos de Elgato y de OpenDeck. Si la variable `YAPFAST_PLUGINS` tiene la ruta del ejecutable `yapfast-plugins` que trae Yapfast, prueban también `plugin.js` dentro de él.
 
 ## 📜 Licencia
 

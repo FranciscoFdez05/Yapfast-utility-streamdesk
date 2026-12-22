@@ -2,7 +2,7 @@ import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-	{ ignores: ["node_modules/", "dist/", "yapfast-plugin/target/", "*.sdPlugin/bin/", "*.sdPlugin/ui/sdpi-components.js"] },
+	{ ignores: ["node_modules/", "dist/", "*.sdPlugin/bin/", "*.sdPlugin/ui/sdpi-components.js"] },
 	js.configs.recommended,
 	...tseslint.configs.recommended,
 	{
@@ -22,5 +22,10 @@ export default tseslint.config(
 	{
 		files: ["*.sdPlugin/ui/*.js"],
 		languageOptions: { sourceType: "script", globals: { document: "readonly", SDPIComponents: "readonly" } },
+	},
+	{
+		// Yapfast runs the file as a function body, with `yapfast` as its argument.
+		files: ["yapfast-plugin/plugin.js"],
+		languageOptions: { sourceType: "script", globals: { yapfast: "readonly" } },
 	},
 );

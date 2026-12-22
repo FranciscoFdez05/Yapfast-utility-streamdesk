@@ -12,7 +12,7 @@ import { listOpenDeckFolders } from "./opendeck-folder.mjs";
 const pluginUuid = "com.franciscofdez05.yapfast-utility-streamdesk";
 const pluginFolder = `${pluginUuid}.sdPlugin`;
 const root = path.join(import.meta.dirname, "..");
-const wasmPath = path.join(root, "yapfast-plugin", "plugin.wasm");
+const scriptPath = path.join(root, "yapfast-plugin", "plugin.js");
 const isWindows = process.platform === "win32";
 
 /** Abre algo con el Explorador, que termina con código 1 aunque funcione. */
@@ -21,6 +21,17 @@ function openExplorer(argument) {
 		execFileSync("explorer.exe", [argument]);
 	} catch {
 		// Código de salida sin significado.
+	}
+}
+
+/** Copia el texto al portapapeles de Windows. Devuelve si lo ha conseguido. */
+function copyToClipboard(text) {
+	try {
+		// clip.exe reconoce el UTF-16, así funcionan también las rutas con tildes. Con BOM, lo pegaría delante.
+		execFileSync("clip.exe", { input: Buffer.from(text, "utf16le"), stdio: ["pipe", "ignore", "ignore"] });
+		return true;
+	} catch {
+		return false;
 	}
 }
 
@@ -61,11 +72,18 @@ function installInOpenDeck() {
 
 /** Yapfast pide permiso en su ventana para cada plugin, así que esta parte no se puede automatizar. */
 function explainYapfast() {
+	// Con la ruta copiada no hace falta buscar la carpeta en el selector de Yapfast.
+	const copied = isWindows && copyToClipboard(path.resolve(scriptPath));
+	const pickStep = copied
+		? `"Install a plugin", pega con Ctrl+V en "Nombre de archivo" y pulsa Abrir.
+     Ya tienes copiada la ruta de este archivo, que no tienes que mover de su carpeta:`
+		: `"Install a plugin" y elige este archivo, sin moverlo de su carpeta.
+     Si no lo ves, escribe su ruta en "Nombre de archivo":`;
 	console.log(`
 Falta el plugin de Yapfast, si no lo tienes ya:
   1. Settings > Plugins > Advanced: activa "Allow powerful plugins".
-  2. Ahí mismo, "Install a plugin" y elige este archivo, sin moverlo de su carpeta:
-     ${path.resolve(wasmPath)}
+  2. Ahí mismo, ${pickStep}
+     ${path.resolve(scriptPath)}
   3. Actívalo en Installed y acepta el aviso rojo.
   4. En Details, pulsa "Copy token" y pégalo en los ajustes de una tecla.`);
 
@@ -73,7 +91,7 @@ Falta el plugin de Yapfast, si no lo tienes ya:
 	// Solo las versiones con plugins traen este segundo ejecutable.
 	if (isWindows && existsSync(path.join(yapfastPath, "yapfast.exe")) && !existsSync(path.join(yapfastPath, "yapfast-plugins.exe"))) {
 		console.log(`
-ATENCIÓN: tu Yapfast no admite plugins. Instala antes una versión 0.6.0-nightly o superior:
+ATENCIÓN: tu Yapfast no admite plugins. Instala antes la versión 0.6.0-nightly.20261222.32 o una posterior:
   https://github.com/yapfast/yapfast/releases`);
 	}
 }

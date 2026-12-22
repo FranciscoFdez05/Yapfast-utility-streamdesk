@@ -35,7 +35,7 @@ async function connect(yapfast: YapfastHelper): Promise<BridgeMonitor> {
 /** Time for the plugin to take in what it was last sent, which nothing tells from outside. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 200));
 
-describe.skipIf(!helperPath)("plugin.wasm in Yapfast's own helper", () => {
+describe.skipIf(!helperPath)("plugin.js in Yapfast's own helper", () => {
 	it("tells the state as it changes and carries out every command", async () => {
 		const yapfast = await start();
 		const bridge = await connect(yapfast);
