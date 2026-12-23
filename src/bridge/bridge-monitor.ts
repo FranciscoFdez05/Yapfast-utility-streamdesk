@@ -1,7 +1,7 @@
 import { refusedRetryDelayMs, retryDelaysMs } from "../config";
 import type { ConnectionSettings } from "../settings/connection-settings";
 import type { BridgeClient } from "./bridge-client";
-import { type BridgeCommand, BridgeError, type BridgeFailure, type CallState } from "./protocol";
+import { type BridgeCommand, BridgeError, type BridgeFailure, type CallState, type VoiceRoom } from "./protocol";
 
 /** Where the connection stands, in terms of what the user would have to do. */
 export type ConnectionStatus =
@@ -21,7 +21,7 @@ export type BridgeSnapshot = {
 };
 
 /** The part of the client the monitor needs, so tests can stand in for it. */
-export type BridgeConnection = Pick<BridgeClient, "readState" | "run">;
+export type BridgeConnection = Pick<BridgeClient, "readState" | "run" | "listRooms">;
 
 /**
  * Keeps one connection to the bridge: follows the call's state, reconnects by itself and runs the key
@@ -107,6 +107,18 @@ export class BridgeMonitor {
 		this.lastCommand = result.catch(() => {});
 
 		return result;
+	}
+
+	/**
+	 * Reads the voice channels the account may join.
+	 * @returns The channels.
+	 * @throws {BridgeError} When they can't be read.
+	 */
+	async listRooms(): Promise<VoiceRoom[]> {
+		if (!this.connection) {
+			throw new BridgeError("unreachable", "the connection is not configured");
+		}
+		return this.connection.listRooms();
 	}
 
 	private retryNow(): void {

@@ -44,6 +44,8 @@ jobs:
           }
 
       - run: npm ci
+      # Los tests y la validación usan el plugin compilado, que no está en el repositorio.
+      - run: npm run build
       - run: npm run lint
       - run: npm test
       - run: npm run validate

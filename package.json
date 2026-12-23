@@ -1,6 +1,6 @@
 {
   "name": "yapfast-utility-streamdesk",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Stream Deck and OpenDeck plugin that controls Yapfast",
   "license": "MIT",
@@ -13,7 +13,7 @@
     "test": "vitest run",
     "validate": "streamdeck validate com.franciscofdez05.yapfast-utility-streamdesk.sdPlugin",
     "link": "streamdeck link com.franciscofdez05.yapfast-utility-streamdesk.sdPlugin",
-    "pack": "npm run build && streamdeck pack com.franciscofdez05.yapfast-utility-streamdesk.sdPlugin --output dist --force"
+    "pack": "npm run build && node scripts/pack.mjs"
   },
   "dependencies": {
     "@elgato/streamdeck": "3.0.8"

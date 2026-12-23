@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+	<head>
+		<title>Yapfast</title>
+		<meta charset="utf-8" />
+		<script src="sdpi-components.js"></script>
+		<script src="connection.js"></script>
+		<script src="join.js"></script>
+	</head>
+
+	<body>
+		<sdpi-item label="__MSG_channel__">
+			<sdpi-select setting="room" datasource="getRooms" loading="..." placeholder="__MSG_choose__" show-refresh></sdpi-select>
+		</sdpi-item>
+		<sdpi-item label="__MSG_link__">
+			<sdpi-textfield setting="link" placeholder="https://discord.com/channels/..."></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item>
+			<span id="roomsProblem" role="status" style="color: #f0b232; font: 9pt sans-serif; line-height: 1.4"></span>
+			<span data-text="joinNote" style="color: #969696; font: 9pt sans-serif; line-height: 1.4"></span>
+		</sdpi-item>
+		<sdpi-item label="__MSG_token__">
+			<sdpi-password setting="token" global></sdpi-password>
+		</sdpi-item>
+		<sdpi-item label="__MSG_port__">
+			<sdpi-textfield setting="port" global placeholder="28765" maxlength="5"></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item label="__MSG_status__">
+			<span id="status" role="status" style="color: #d8d8d8; font: 9pt sans-serif; line-height: 1.4"></span>
+		</sdpi-item>
+	</body>
+</html>

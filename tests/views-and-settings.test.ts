@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { ConnectionStatus } from "../src/bridge/bridge-monitor";
 import { parseCallState } from "../src/bridge/protocol";
 import { parseConnectionSettings } from "../src/settings/connection-settings";
-import { describeKey } from "../src/ui/key-view";
+import { parseRoom, parseSound } from "../src/settings/key-settings";
+import { describeKey, wrapTitle } from "../src/ui/key-view";
 import { stateBody } from "./fake-yapfast";
 
 const pluginDirectory = path.join(import.meta.dirname, "..", "com.franciscofdez05.yapfast-utility-streamdesk.sdPlugin");
@@ -59,6 +60,42 @@ describe("parseConnectionSettings", () => {
 			expect(parseConnectionSettings(stored)).toBeUndefined();
 		},
 	);
+});
+
+describe("wrapTitle", () => {
+	it.each([
+		["Lounge", "Lounge"],
+		["Vine boom", "Vine boom"],
+		["Sala de juegos", "Sala de\njuegos"],
+		["Videojuegos", "Videojue…"],
+		["Sala de espera larga", "Sala de\nespera…"],
+		["🎮🎮🎮🎮🎮🎮🎮🎮🎮🎮", "🎮🎮🎮🎮🎮🎮🎮🎮…"],
+	])("fits %j", (name, title) => {
+		expect(wrapTitle(name)).toBe(title);
+	});
+});
+
+describe("the settings of a key", () => {
+	it.each([
+		[{ room: "discord:1:2" }, "discord:1:2"],
+		[{ room: "discord:1:2", link: " https://discord.com/channels/3/4 " }, "discord:3:4"],
+		[{ link: "https://ptb.discord.com/channels/3/4/" }, "discord:3:4"],
+		[{ room: "discord:1:2", link: "https://example.com/channels/3/4" }, undefined],
+		[{ link: "https://discord.com/channels/@me/4" }, undefined],
+		[{}, undefined],
+	])("read the channel in %j", (settings, room) => {
+		expect(parseRoom(settings)).toBe(room);
+	});
+
+	it.each([
+		[{ sound: "3", soundId: "99" }, "3"],
+		[{ sound: "custom", soundId: "https://cdn.discordapp.com/soundboard-sounds/99" }, "99"],
+		[{ sound: "custom", soundId: "airhorn" }, undefined],
+		[{ sound: "custom" }, undefined],
+		[{}, undefined],
+	])("read the sound in %j", (settings, sound) => {
+		expect(parseSound(settings)).toBe(sound);
+	});
 });
 
 describe("the two manifests", () => {

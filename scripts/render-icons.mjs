@@ -18,6 +18,11 @@ const shapes = {
 	sound: (color) =>
 		`<path d="M4 15v-3a8 8 0 0 1 16 0v3" ${stroke(color)}/><rect x="3" y="14" width="5" height="7" rx="2" fill="${color}"/><rect x="16" y="14" width="5" height="7" rx="2" fill="${color}"/>`,
 	call: (color) => `<path d="M2 14.2C2 10.8 6.5 8 12 8s10 2.8 10 6.2c0 1.4-.6 2.4-1.8 2.2l-3-.5c-.8-.1-1.2-.7-1.2-1.5v-1.7a13 13 0 0 0-8 0v1.7c0 .8-.4 1.4-1.2 1.5l-3 .5C2.6 16.6 2 15.6 2 14.2z" fill="${color}"/>`,
+	channel: (color) =>
+		`<path d="M3 9.5v5h3.5L11 18.5v-13L6.5 9.5z" fill="${color}" stroke="${color}" stroke-width="1.5" stroke-linejoin="round"/><path d="M14.5 9a4.2 4.2 0 0 1 0 6M17.5 6a8.4 8.4 0 0 1 0 12" ${stroke(color)}/>`,
+	effect: (color) =>
+		`<path d="M9 17.5V5.5l10-2v12" ${stroke(color)}/><circle cx="6.5" cy="17.5" r="3" fill="${color}"/><circle cx="16.5" cy="15.5" r="3" fill="${color}"/>`,
+	open: (color) => `<path d="M11 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h12a1.5 1.5 0 0 0 1.5-1.5v-5M15 4.5h4.5V9M19 5 10 14" ${stroke(color)}/>`,
 	warning: (color) => `<path d="M12 4 21.5 20H2.5z" ${stroke(color)}/><path d="M12 10v4.5" ${stroke(color)}/><circle cx="12" cy="17.2" r="1.2" fill="${color}"/>`,
 	slash: (color) => `<path d="M4 3.5 20 20.5" stroke="${palette.background}" stroke-width="5" stroke-linecap="round"/><path d="M4 3.5 20 20.5" ${stroke(color)}/>`,
 	plainSlash: (color) => `<path d="M4 3.5 20 20.5" ${stroke(color)}/>`,
@@ -62,6 +67,13 @@ const keys = {
 	"sound-idle": keySvg(shapes.sound(palette.grey), { hasTitle: true }),
 	"call-leave": keySvg(shapes.call(palette.red)),
 	"call-idle": keySvg(shapes.call(palette.grey), { hasTitle: true }),
+	// These keep room for a title, as only the user can say which channel or sound a key is.
+	channel: keySvg(shapes.channel(palette.white), { hasTitle: true }),
+	"channel-joined": keySvg(shapes.channel(palette.green), { hasTitle: true, ring: palette.green }),
+	"channel-idle": keySvg(shapes.channel(palette.grey), { hasTitle: true }),
+	effect: keySvg(shapes.effect(palette.white), { hasTitle: true }),
+	"effect-idle": keySvg(shapes.effect(palette.grey), { hasTitle: true }),
+	open: keySvg(shapes.open(palette.white)),
 	offline: keySvg([6, 12, 18].map((x) => `<circle cx="${x}" cy="12" r="1.8" fill="${palette.grey}"/>`).join("")),
 	warning: keySvg(shapes.warning(palette.amber), { hasTitle: true }),
 };
@@ -72,6 +84,9 @@ const actions = {
 	deafen: glyphSvg(shapes.sound("#ffffff") + shapes.plainSlash("#ffffff")),
 	hold: glyphSvg(shapes.mic("#ffffff") + shapes.waves("#ffffff")),
 	leave: glyphSvg(shapes.call("#ffffff")),
+	join: glyphSvg(shapes.channel("#ffffff")),
+	sound: glyphSvg(shapes.effect("#ffffff")),
+	open: glyphSvg(shapes.open("#ffffff")),
 };
 
 /** Writes an image at its size and, for screens with twice the pixels, at double. */

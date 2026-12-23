@@ -4,6 +4,10 @@ import { supportedProtocol } from "../config";
 export type CallState = {
 	revision: string;
 	inCall: boolean;
+	/** Voice channel of the call. */
+	room?: string;
+	/** Voice channel that waits for the user's yes in Yapfast. */
+	pendingRoom?: string;
 	muted: boolean;
 	deafened: boolean;
 	serverMuted: boolean;
@@ -19,10 +23,32 @@ export const commandPaths = {
 	leaveCall: "/v1/call/leave",
 } as const;
 
-export type BridgeCommand = keyof typeof commandPaths;
+/** A command with nothing to add, or one about a channel or a sound. */
+export type BridgeCommand = keyof typeof commandPaths | { joinRoom: string } | { playSound: string };
+
+/** A voice channel the account may join. */
+export type VoiceRoom = {
+	id: string;
+	name: string;
+	server: string;
+};
+
+/**
+ * Finds the route of a command.
+ * @param command What to do.
+ * @returns Path and query to post to.
+ */
+export function pathOf(command: BridgeCommand): string {
+	if (typeof command === "string") {
+		return commandPaths[command];
+	}
+	return "joinRoom" in command
+		? `/v1/call/join?room=${encodeURIComponent(command.joinRoom)}`
+		: `/v1/sound/play?sound=${encodeURIComponent(command.playSound)}`;
+}
 
 /** Why the bridge could not be used. */
-export type BridgeFailure = "unreachable" | "unauthorized" | "incompatible" | "notResponding" | "notInCall" | "commandFailed";
+export type BridgeFailure = "unreachable" | "unauthorized" | "incompatible" | "notResponding" | "notInCall" | "refused" | "commandFailed";
 
 /** A failed exchange with the bridge, named by what the user can do about it. */
 export class BridgeError extends Error {
@@ -55,9 +81,23 @@ export function parseCallState(value: unknown): CallState {
 	return {
 		revision: body.revision,
 		inCall: body.inCall === true,
+		room: typeof body.room === "string" ? body.room : undefined,
+		pendingRoom: typeof body.pendingRoom === "string" ? body.pendingRoom : undefined,
 		muted: body.muted === true,
 		deafened: body.deafened === true,
 		serverMuted: body.serverMuted === true,
 		speaking: body.speaking === true,
 	};
+}
+
+/**
+ * Reads the list of voice channels.
+ * @param value Decoded body of the answer.
+ * @returns The channels, without the entries that aren't one.
+ */
+export function parseRooms(value: unknown): VoiceRoom[] {
+	const rooms = (value as { rooms?: unknown } | undefined)?.rooms;
+	return (Array.isArray(rooms) ? rooms : []).filter(
+		(room): room is VoiceRoom => typeof room?.id === "string" && typeof room.name === "string" && typeof room.server === "string",
+	);
 }

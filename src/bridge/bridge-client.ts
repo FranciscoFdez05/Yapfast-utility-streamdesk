@@ -1,6 +1,6 @@
 import { bridgeHost, commandTimeoutMs, stateTimeoutMs } from "../config";
 import type { ConnectionSettings } from "../settings/connection-settings";
-import { type BridgeCommand, BridgeError, type BridgeFailure, type CallState, commandPaths, parseCallState } from "./protocol";
+import { type BridgeCommand, BridgeError, type BridgeFailure, type CallState, parseCallState, parseRooms, pathOf, type VoiceRoom } from "./protocol";
 
 /** Failures by HTTP status. 401 and 503 are Yapfast's own answers; the rest are its plugin's. */
 const failuresByStatus: Readonly<Record<number, BridgeFailure>> = {
@@ -8,6 +8,7 @@ const failuresByStatus: Readonly<Record<number, BridgeFailure>> = {
 	403: "unauthorized",
 	404: "incompatible",
 	409: "notInCall",
+	422: "refused",
 	500: "commandFailed",
 	503: "notResponding",
 	504: "notResponding",
@@ -42,8 +43,18 @@ export class BridgeClient {
 	 * @throws {BridgeError} When it was not done.
 	 */
 	async run(command: BridgeCommand): Promise<void> {
-		const response = await this.request("POST", commandPaths[command], AbortSignal.timeout(commandTimeoutMs));
+		const response = await this.request("POST", pathOf(command), AbortSignal.timeout(commandTimeoutMs));
 		await response.body?.cancel();
+	}
+
+	/**
+	 * Reads the voice channels the account may join.
+	 * @returns The channels, in Yapfast's order.
+	 * @throws {BridgeError} When they can't be read.
+	 */
+	async listRooms(): Promise<VoiceRoom[]> {
+		const response = await this.request("GET", "/v1/rooms", AbortSignal.timeout(commandTimeoutMs));
+		return parseRooms(await response.json().catch(() => undefined));
 	}
 
 	private async request(method: string, path: string, signal: AbortSignal): Promise<Response> {
@@ -65,8 +76,9 @@ export class BridgeClient {
 		}
 
 		if (!response.ok) {
-			await response.body?.cancel();
-			throw new BridgeError(failuresByStatus[response.status] ?? "incompatible", `${method} ${path} answered ${response.status}`);
+			const body = (await response.json().catch(() => undefined)) as { reason?: unknown } | null | undefined;
+			const reason = typeof body?.reason === "string" ? `: ${body.reason}` : "";
+			throw new BridgeError(failuresByStatus[response.status] ?? "incompatible", `${method} ${path} answered ${response.status}${reason}`);
 		}
 
 		return response;

@@ -1,6 +1,6 @@
 {
 	"Name": "Yapfast Utility Streamdesk",
-	"Description": "Silenciar, ensordecer, pulsar para hablar y salir de la llamada en Yapfast, con teclas que muestran el estado real.",
+	"Description": "Silenciar, ensordecer, pulsar para hablar, entrar en canales de voz, reproducir sonidos y salir de la llamada en Yapfast, con teclas que muestran el estado real.",
 	"Category": "Yapfast Utility Streamdesk",
 	"com.franciscofdez05.yapfast-utility-streamdesk.mute": {
 		"Name": "Silenciar micrófono",
@@ -18,10 +18,49 @@
 		"Name": "Salir de la llamada",
 		"Tooltip": "Sale de la llamada de voz en la que estás."
 	},
+	"com.franciscofdez05.yapfast-utility-streamdesk.join": {
+		"Name": "Entrar en un canal de voz",
+		"Tooltip": "Entra en el canal de voz que elijas, cuando lo confirmas en Yapfast."
+	},
+	"com.franciscofdez05.yapfast-utility-streamdesk.sound": {
+		"Name": "Reproducir sonido",
+		"Tooltip": "Reproduce un sonido del panel de sonidos para toda la llamada."
+	},
+	"com.franciscofdez05.yapfast-utility-streamdesk.open": {
+		"Name": "Abrir Yapfast",
+		"Tooltip": "Abre Yapfast o trae su ventana al frente."
+	},
 	"Localization": {
+		"sounds": {
+			"quack": "Pato",
+			"airhorn": "Bocina",
+			"cricket": "Grillo",
+			"golfClap": "Aplausos",
+			"sadHorn": "Trompeta triste",
+			"baDumTss": "Ba dum tss",
+			"added": "Añadidos",
+			"chosen": "Sonido elegido",
+			"servers": "Servidores",
+			"add": "Añadir un sonido de un servidor..."
+		},
+		"rooms": {
+			"chosen": "Canal elegido",
+			"outdated": "El plugin que tienes en Yapfast es una versión antigua que no sabe listar canales. Instala otra vez en Yapfast yapfast-plugin/plugin.js, versión 1.0.0 o posterior.",
+			"failed": "No se han podido leer los canales. Mira el estado, más abajo, y recarga la lista.",
+			"empty": "Yapfast no muestra ningún canal de voz al que puedas entrar. Pega el enlace de tu canal."
+		},
 		"status": {
+			"noChannel": {
+				"title": "Elige\ncanal"
+			},
+			"confirmJoin": {
+				"title": "Confirma\nen la app"
+			},
+			"noSound": {
+				"title": "Elige\nsonido"
+			},
 			"noCall": {
-				"title": "Sin llamada"
+				"title": "Sin\nllamada"
 			},
 			"connecting": {
 				"title": "",

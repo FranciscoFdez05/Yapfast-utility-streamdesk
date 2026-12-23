@@ -38,7 +38,7 @@ export class FakeHost {
 		await once(server, "listening");
 		const info = {
 			application: { font: "sans", language, platform: "windows", platformVersion: "10.0.19045", version: host.version },
-			plugin: { uuid: host.pluginUuid, version: "0.9.0.0" },
+			plugin: { uuid: host.pluginUuid, version: "1.0.0.0" },
 			devicePixelRatio: 1,
 			colors: {},
 			devices: [{ id: "device", name: "Deck", size: { rows: 3, columns: 5 }, type: 0 }],
@@ -73,6 +73,8 @@ export class FakeHost {
 		this.messages.push(message);
 		if (message.event === "getGlobalSettings") {
 			this.sendGlobalSettings(this.host.echoesIds ? message.id : undefined);
+		} else if (message.event === "setGlobalSettings") {
+			this.globalSettings = message.payload ?? {};
 		}
 	}
 

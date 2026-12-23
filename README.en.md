@@ -9,7 +9,7 @@
 <h1 align="center">Yapfast-utility-streamdesk</h1>
 
 <p align="center">
-	<a href="https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest"><img src="https://img.shields.io/badge/version-0.9.0-5B6EE1" alt="Version 0.9.0" /></a>
+	<a href="https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest"><img src="https://img.shields.io/badge/version-1.0.0-5B6EE1" alt="Version 1.0.0" /></a>
 	<img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 and 11" />
 	<img src="https://img.shields.io/badge/Linux-with%20OpenDeck-FCC624" alt="Linux with OpenDeck" />
 	<img src="https://img.shields.io/badge/Stream%20Deck-7.1%2B-14181D" alt="Stream Deck 7.1 or later" />
@@ -31,10 +31,13 @@ Control your [Yapfast](https://github.com/yapfast/yapfast) voice call from a Str
 | Toggle deafen | Deafens or undeafens you | Sound on or deafened |
 | Hold microphone | Opens the microphone while you hold the key, or closes it | Open, speaking or muted |
 | Leave call | Leaves the voice call | Whether there is a call |
+| Join voice channel | Joins the channel you choose, once you confirm it in Yapfast | Whether you are in it, or have to confirm |
+| Open Yapfast | Opens Yapfast or brings its window to the front | An icon |
+| Play sound | Plays a soundboard sound for everyone in the call | Whether it can play now |
 
 - Changes arrive as they happen, including those you make in Yapfast's window.
 - When something is wrong, the key says what: `Yapfast closed`, `Plugin offline`, `Wrong token`, `Wrong version`, `No answer` or `No token`.
-- The connection never leaves your computer and needs a token that Yapfast makes.
+- The connection between the two plugins never leaves your computer and needs a token that Yapfast makes.
 - In English and Spanish.
 
 It is two plugins that talk to each other: one for the Stream Deck and one for Yapfast.
@@ -79,6 +82,8 @@ To update, do the same again. To do everything by hand, follow these sections.
 
 Listening is one of the permissions Yapfast calls *powerful*. Here it only opens port 28765 on your own computer, and Yapfast turns away anything without the token.
 
+If you are updating from 0.9.0 or earlier, install this part again too: it asks for new permissions to see your channels, play sounds and have a keyboard shortcut.
+
 ### 2a. Windows with Elgato Stream Deck
 
 1. Download the `.streamDeckPlugin` file from the [latest release](https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest), or build it (see [Building from source](#building-from-source)).
@@ -110,7 +115,7 @@ npm install
 npm run pack
 ```
 
-The file is written to `dist/`.
+The file ends up in `dist/`, with the project's version. Stream Deck won't install a plugin over the same version: for that, use `npm run pack -- --reinstall`, which gives it a higher build number than the installed one.
 
 | Command | What it is for |
 | --- | --- |
@@ -134,6 +139,31 @@ The Yapfast plugin is plain JavaScript with no build step: `yapfast-plugin/plugi
 | Token | Every key | Empty |
 | Port | Every key | 28765 |
 | While held | Hold microphone | Microphone open (push to talk) |
+| Channel, or its link | Join voice channel | Empty. A link goes before the list |
+| Sound, or its ID | Play sound | Empty |
+| Yapfast's path | Open Yapfast | Automatic |
+
+### Opening Yapfast
+
+It needs neither the token nor the connection. It looks for Yapfast where its installer puts it and on the PATH. For a portable copy, type the path of its program in **Yapfast's path**.
+
+### Joining a voice channel
+
+1. Pick the channel in **Channel**. If it isn't there, paste its Discord link (`https://discord.com/channels/...`) in **Or its link**: Yapfast only gives plugins the first 200 rooms.
+2. The key shows the channel's name. If you type a title of your own, Stream Deck shows yours. A channel set by its link that isn't in the list has no name until you join it and open its settings again: give it a title yourself.
+3. When you press the key, Yapfast shows a notice for 30 seconds. Click it and you are in.
+
+Yapfast doesn't let a plugin join a channel unless you have just done something in Yapfast, and pressing a Stream Deck doesn't count. To leave the mouse alone, press `Ctrl+Alt+Shift+J` instead of clicking: the plugin brings that shortcut, listed as **Stream Desk: Join voice channel** in Yapfast's **Settings > Keybinds**, where you can change it. You can also put them in a multi action, right **before** this one, with your software's hotkey action: Yapfast allows 5 seconds from when it gets them, so you join with no toast.
+
+If you are already in another call, Yapfast asks whether to switch.
+
+### Playing a sound
+
+Discord's own six sounds are already in **Sound**. Yapfast doesn't give plugins the list of a server's, so you add those: choose **Add a server's sound...** at the end of the list, paste the ID or the address of its file, give it a name and a server, and press **Add to the list**. Once is enough, every key shares it.
+
+The key shows the sound's name. **Listen** plays it on your computer only, downloading it from Discord, and says how long it is.
+
+Only the sounds the soundboard offers you in that call play: Discord's, the server's and, with Nitro, those of your other servers. None play while you are deafened or muted by the server. When Yapfast refuses a sound, the key shows the alert and the reason goes to the log.
 
 ### Changing the port
 
@@ -145,7 +175,7 @@ Yapfast takes the port from the plugin's manifest. If 28765 is busy, Yapfast say
 
 ### Limitations
 
-- Outside a call, Yapfast doesn't say whether you are muted. The keys show `No call` and do nothing.
+- Outside a call, Yapfast doesn't say whether you are muted. The keys show `No call` and do nothing, except the one that joins a channel.
 - **Hold microphone** mutes and unmutes, because Yapfast doesn't offer its push to talk to plugins. Use it with voice activity as the input mode. Yapfast plays its mute sound each time.
 - Unmuting also undeafens you, as Yapfast's own button does.
 - If a moderator mutes you on the server, the key shows muted and you can't change it.

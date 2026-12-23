@@ -104,6 +104,113 @@ describe.each(Object.keys(hosts) as (keyof typeof hosts)[])("the built plugin un
 		expect(commands()).toEqual(["POST /v1/mute/on"]);
 	});
 
+	it("joins the chosen channel and says to confirm it", async () => {
+		const { call, host, commands, shows } = await startAll(name);
+		host.key("willAppear", "join");
+		await shows("join", "channel-idle", "Choose\nchannel");
+		host.key("didReceiveSettings", "join", { room: "discord:1:3" });
+		await shows("join", "channel", "Music");
+		host.key("keyDown", "join", { room: "discord:1:3" });
+		await shows("join", "channel-idle", "Confirm\nin app");
+		call.change({ room: "discord:1:3", pendingRoom: null });
+		await shows("join", "channel-joined", "Music");
+		expect(commands()).toEqual(["POST /v1/call/join?room=discord%3A1%3A3"]);
+		expect(host.printed).toBe("");
+	});
+
+	it("lists the channels in the property inspector, with the chosen one always there", async () => {
+		const { host, shows } = await startAll(name);
+		const settings = { room: "discord:8:9" };
+		host.key("willAppear", "join", settings);
+		host.key("propertyInspectorDidAppear", "join", settings);
+		await shows("join", "channel");
+		host.send({ event: "sendToPlugin", action: "com.franciscofdez05.yapfast-utility-streamdesk.join", context: "join", payload: { event: "getRooms" } });
+		await vi.waitFor(() =>
+			expect(host.sentTo("join", "sendToPropertyInspector").at(-1)).toEqual({
+				event: "getRooms",
+				items: [
+					{ label: "Chosen channel", children: [{ label: "discord:8:9", value: "discord:8:9" }] },
+					{
+						label: "Home",
+						children: [
+							{ label: "Lounge", value: "discord:1:2" },
+							{ label: "Music", value: "discord:1:3" },
+						],
+					},
+					{ label: "Work", children: [{ label: "Lounge", value: "discord:5:6" }] },
+				],
+				problem: "",
+			}),
+		);
+	});
+
+	it("says when the Yapfast plugin is too old to list channels", async () => {
+		const { host, call, shows } = await startAll(name, "es");
+		call.isOutdated = true;
+		host.key("willAppear", "join");
+		host.key("propertyInspectorDidAppear", "join");
+		await shows("join", "channel-idle", "Elige\ncanal");
+		host.send({ event: "sendToPlugin", action: "com.franciscofdez05.yapfast-utility-streamdesk.join", context: "join", payload: { event: "getRooms" } });
+		await vi.waitFor(() =>
+			expect(host.sentTo("join", "sendToPropertyInspector").at(-1)).toMatchObject({ event: "getRooms", items: [], problem: expect.stringContaining("versión antigua") }),
+		);
+	});
+
+	it("plays the chosen sound, only in a call", async () => {
+		const { host, call, commands, shows } = await startAll(name);
+		const settings = { sound: "custom", soundId: " 1106714396018884649 " };
+		host.key("willAppear", "sound", settings);
+		await shows("sound", "effect");
+		host.key("keyDown", "sound", settings);
+		await vi.waitFor(() => expect(commands()).toEqual(["POST /v1/sound/play?sound=1106714396018884649"]));
+		call.change({ inCall: false });
+		await shows("sound", "effect-idle", "No call");
+	});
+
+	it("opens the app with no token and no connection, and alerts when it can't", async () => {
+		const { host, commands, shows } = await startAll(name);
+		host.key("willAppear", "open");
+		host.key("willAppear", "mute");
+		host.saveGlobalSettings({});
+		await shows("mute", "warning", "No token");
+		await shows("open", "open");
+		// Any program that ends by itself does for Yapfast here.
+		host.key("keyDown", "open", { appPath: process.execPath });
+		host.key("keyDown", "open", { appPath: "/nowhere/yapfast" });
+		await vi.waitFor(() => expect(host.sentTo("open", "showAlert")).toHaveLength(1));
+		expect(commands()).toEqual([]);
+		expect(host.printed).toBe("");
+	});
+
+	it("keeps the sounds the user adds, beside the token, and names the keys after them", async () => {
+		const { host, shows } = await startAll(name);
+		const { token } = host.globalSettings;
+		const ask = (payload: Record<string, unknown>) =>
+			host.send({ event: "sendToPlugin", action: "com.franciscofdez05.yapfast-utility-streamdesk.sound", context: "sound", payload });
+		const answered = (expected: Record<string, unknown>) =>
+			vi.waitFor(() => expect(host.sentTo("sound", "sendToPropertyInspector").at(-1)).toMatchObject(expected));
+		host.key("willAppear", "sound", { sound: "2" });
+		host.key("propertyInspectorDidAppear", "sound", { sound: "2" });
+		await shows("sound", "effect", "Airhorn");
+
+		ask({ event: "addSound", id: "airhorn", name: "x" });
+		await answered({ event: "soundsChanged", added: "" });
+		ask({ event: "addSound", id: " 1106714396018884649 ", name: "Vine boom", server: "Home" });
+		await answered({ event: "soundsChanged", added: "1106714396018884649" });
+		expect(host.globalSettings).toMatchObject({ token, sounds: [{ id: "1106714396018884649", name: "Vine boom", server: "Home" }] });
+		host.key("didReceiveSettings", "sound", { sound: "1106714396018884649" });
+		await shows("sound", "effect", "Vine boom");
+
+		ask({ event: "getSounds" });
+		await answered({ event: "getSounds" });
+		const { items } = host.sentTo("sound", "sendToPropertyInspector").at(-1) as { items: { label: string; children: unknown[] }[] };
+		expect(items.map(({ label, children }) => [label, children.length])).toEqual([["Discord", 6], ["Home", 1], ["Servers", 1]]);
+
+		ask({ event: "removeSound", id: "1106714396018884649" });
+		await vi.waitFor(() => expect(host.globalSettings).toMatchObject({ token, sounds: [] }));
+		await shows("sound", "effect");
+	});
+
 	it("explains what is wrong, on the key and in the property inspector, until it is fixed", async () => {
 		const { host, yapfast, shows } = await startAll(name, "es");
 		const settings = host.globalSettings;

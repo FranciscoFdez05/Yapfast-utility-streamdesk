@@ -13,19 +13,19 @@ Repite la parte común en cada combinación. Hace falta una llamada de voz de ve
 ### Windows con Elgato Stream Deck
 
 - [ ] El `.streamDeckPlugin` se instala con doble clic.
-- [ ] Aparecen las cuatro acciones con su icono.
+- [ ] Aparecen las siete acciones con su icono.
 
 ### Windows con OpenDeck
 
 - [ ] `node --version` responde con la 20.5.1 o superior.
 - [ ] El `.streamDeckPlugin` se instala desde **Plugins** y no sale ningún aviso.
-- [ ] Aparecen las cuatro acciones con su icono.
+- [ ] Aparecen las siete acciones con su icono.
 
 ### Linux con OpenDeck
 
 - [ ] `node --version` responde con la 20.5.1 o superior.
 - [ ] El `.streamDeckPlugin` se instala desde **Plugins** y no sale ningún aviso, sin Wine.
-- [ ] Aparecen las cuatro acciones con su icono.
+- [ ] Aparecen las siete acciones con su icono.
 - [ ] Con Yapfast abierto y su plugin apagado, la tecla dice `Plugin inactivo`, no `Yapfast cerrado`. Comprueba que el proceso se detecta con el nombre `yapfast`.
 
 ## Parte común
@@ -47,6 +47,24 @@ Repite la parte común en cada combinación. Hace falta una llamada de voz de ve
 - [ ] **Mantener micrófono** en modo silenciar: silenciado al pulsar, abierto al soltar. Si ya estabas silenciado, sigues silenciado.
 - [ ] Mantén la tecla, cambia de perfil y suelta: el micrófono queda silenciado.
 - [ ] **Salir de la llamada** sale, y todas las teclas dicen `Sin llamada`.
+
+### Canales de voz y sonidos
+
+- [ ] **Canal** lista tus canales de voz por servidor.
+- [ ] Al pulsar **Entrar en un canal de voz**, la tecla dice `Confirma en la app` y sale el aviso. Al hacer clic en él, entras y la tecla se pone verde.
+- [ ] Con un atajo asignado en **Settings > Keybinds**, el atajo confirma igual que el clic. También desde una multiacción.
+- [ ] Sin confirmar, la tecla vuelve a su estado en menos de un minuto.
+- [ ] En otra llamada, Yapfast pregunta si quieres cambiar.
+- [ ] Las teclas muestran el nombre del canal y el del sonido.
+- [ ] **Añadir a la lista** guarda un sonido del servidor, lo deja elegido y sale en otra tecla. El token sigue ahí.
+- [ ] **Escuchar** reproduce el sonido solo en tu equipo.
+- [ ] **Reproducir sonido** suena para toda la llamada, y muestra el aviso con un ID que no existe.
+
+### Abrir Yapfast
+
+- [ ] Con Yapfast cerrado, lo abre, y las demás teclas se recuperan solas.
+- [ ] Con Yapfast minimizado, detrás de otra ventana o en la bandeja, trae su ventana al frente.
+- [ ] Con una ruta que no existe, la tecla muestra el aviso.
 
 ### Errores y reconexión
 

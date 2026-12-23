@@ -3,6 +3,7 @@ import { setTimeout as wait } from "node:timers/promises";
 
 import type { BridgeCommand } from "../bridge/protocol";
 import { releaseRetryDelaysMs } from "../config";
+import { describeKey } from "../ui/key-view";
 import { type ActionServices, BridgeAction } from "./bridge-action";
 
 /** `talk` opens the microphone while the key is held; `mute` closes it. */
@@ -17,7 +18,7 @@ export class HoldMicrophoneAction extends BridgeAction<HoldSettings> {
 	private readonly releases = new Map<string, Promise<BridgeCommand | undefined>>();
 
 	constructor(services: ActionServices) {
-		super(services, "microphone");
+		super(services, (snapshot) => describeKey("microphone", snapshot));
 	}
 
 	override async onKeyDown(ev: KeyDownEvent<HoldSettings>): Promise<void> {

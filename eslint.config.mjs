@@ -24,6 +24,11 @@ export default tseslint.config(
 		languageOptions: { sourceType: "script", globals: { document: "readonly", SDPIComponents: "readonly" } },
 	},
 	{
+		// They share the page with connection.js, which defines the last two.
+		files: ["*.sdPlugin/ui/sound.js", "*.sdPlugin/ui/join.js"],
+		languageOptions: { globals: { Audio: "readonly", i18n: "readonly", streamDeckClient: "readonly" } },
+	},
+	{
 		// Yapfast runs the file as a function body, with `yapfast` as its argument.
 		files: ["yapfast-plugin/plugin.js"],
 		languageOptions: { sourceType: "script", globals: { yapfast: "readonly" } },

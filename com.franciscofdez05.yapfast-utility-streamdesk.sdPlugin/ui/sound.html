@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+	<head>
+		<title>Yapfast</title>
+		<meta charset="utf-8" />
+		<script src="sdpi-components.js"></script>
+		<script src="connection.js"></script>
+		<script src="sound.js"></script>
+	</head>
+
+	<body>
+		<sdpi-item label="__MSG_sound__">
+			<sdpi-select id="sound" setting="sound" datasource="getSounds" loading="..." placeholder="__MSG_choose__"></sdpi-select>
+		</sdpi-item>
+		<div id="form" hidden>
+			<sdpi-item label="__MSG_newSound__">
+				<sdpi-textfield id="newId" placeholder="__MSG_soundId__"></sdpi-textfield>
+			</sdpi-item>
+			<sdpi-item label="__MSG_soundName__">
+				<sdpi-textfield id="newName" maxlength="60"></sdpi-textfield>
+			</sdpi-item>
+			<sdpi-item label="__MSG_soundServer__">
+				<sdpi-textfield id="newServer" maxlength="60"></sdpi-textfield>
+			</sdpi-item>
+			<sdpi-item>
+				<sdpi-button id="add" data-text="addSound"></sdpi-button>
+			</sdpi-item>
+		</div>
+		<sdpi-item id="chosen">
+			<sdpi-button id="listen" data-text="listen"></sdpi-button>
+			<sdpi-button id="remove" data-text="removeSound"></sdpi-button>
+		</sdpi-item>
+		<sdpi-item>
+			<span id="soundNote" role="status" data-text="soundNote" style="color: #969696; font: 9pt sans-serif; line-height: 1.4"></span>
+		</sdpi-item>
+		<sdpi-item label="__MSG_token__">
+			<sdpi-password setting="token" global></sdpi-password>
+		</sdpi-item>
+		<sdpi-item label="__MSG_port__">
+			<sdpi-textfield setting="port" global placeholder="28765" maxlength="5"></sdpi-textfield>
+		</sdpi-item>
+		<sdpi-item label="__MSG_status__">
+			<span id="status" role="status" style="color: #d8d8d8; font: 9pt sans-serif; line-height: 1.4"></span>
+		</sdpi-item>
+	</body>
+</html>

@@ -41,6 +41,7 @@ describe("BridgeClient", () => {
 
 	it.each([
 		[409, "notInCall"],
+		[422, "refused"],
 		[500, "commandFailed"],
 		[503, "notResponding"],
 		[504, "notResponding"],

@@ -25,6 +25,16 @@ export class YapfastHelper {
 	voice: Record<string, unknown> | null = null;
 	/** Answers to `net.listen` other than serving, used up in order. */
 	readonly refusals: Record<string, unknown>[] = [];
+	/** What `rooms.list` answers. */
+	rooms: Record<string, unknown>[] = [
+		{ id: "discord:1:2", name: "Lounge", server: "1", kind: "voice" },
+		{ id: "discord:1:3", name: "Music", server: "1", kind: "voice" },
+		{ id: "discord:1:4", name: "general", server: "1", kind: "text" },
+		{ id: "discord:1:5", name: "Staff", server: "1", kind: "voice", locked: true },
+		{ id: "discord:@me:7", name: "Ada", kind: "dm", dm: true },
+	];
+	/** Whether the person has just done something in Yapfast for the plugin. */
+	private hasGesture = false;
 	clockMs = 1_767_225_600_000;
 	endpoint?: FakeYapfast;
 	private readonly manifest = JSON.parse(fs.readFileSync(path.join(yapfastPluginDirectory, "yapfast-plugin.json"), "utf8"));
@@ -68,6 +78,12 @@ export class YapfastHelper {
 
 	tick(): void {
 		this.write(requestFrame, { t: "kick", plugin: this.manifest.id, timer: "tick" });
+	}
+
+	/** Something the person does in Yapfast, which counts as their gesture. */
+	input(input: Record<string, unknown>): void {
+		this.hasGesture = true;
+		this.write(requestFrame, { t: "input", plugin: this.manifest.id, input });
 	}
 
 	async stop(): Promise<void> {
@@ -128,6 +144,23 @@ export class YapfastHelper {
 				this.voice = null;
 				this.event("voice_state", { room: null, people: [] });
 				return { ok: true };
+			case "voice.join":
+				if (!this.hasGesture) {
+					return { denied: { reason: "that needs a click of yours first" } };
+				}
+				this.voice = { ...voiceView(), room: payload.room };
+				this.event("voice_state", this.voice);
+				return { ok: true };
+			case "voice.soundboard_play":
+				return payload.sound === "1" ? { ok: true } : { error: { message: "the soundboard doesn't offer that sound in this call" } };
+			case "rooms.list":
+				return { ok: this.rooms };
+			case "rooms.get":
+				return { ok: this.rooms.find((room) => room.id === payload.room) ?? null };
+			case "servers.list":
+				// Discord answers it, later than the call can wait.
+				await new Promise((resolve) => setTimeout(resolve, 600));
+				return { ok: [{ id: "1", name: "Home" }] };
 			case "net.listen":
 				return this.refusals.shift() ?? (await this.serve(call));
 			case "net.respond": {

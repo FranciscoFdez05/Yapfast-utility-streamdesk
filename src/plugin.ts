@@ -2,10 +2,14 @@ import streamDeck from "@elgato/streamdeck";
 
 import type { ActionServices } from "./actions/bridge-action";
 import { HoldMicrophoneAction } from "./actions/hold-microphone-action";
+import { JoinChannelAction } from "./actions/join-channel-action";
+import { OpenAppAction } from "./actions/open-app-action";
+import { PlaySoundAction } from "./actions/play-sound-action";
 import { LeaveCallAction, ToggleDeafenAction, ToggleMuteAction } from "./actions/press-actions";
 import { BridgeClient } from "./bridge/bridge-client";
 import { BridgeMonitor } from "./bridge/bridge-monitor";
 import { parseConnectionSettings } from "./settings/connection-settings";
+import { SoundLibrary } from "./settings/sound-library";
 import { loadKeyImages } from "./ui/image-library";
 
 // Finer levels write every message to the log, the settings with the token among them.
@@ -29,6 +33,8 @@ const sendStatus = async (): Promise<void> => {
 
 const services: ActionServices = {
 	monitor,
+	channelNames: new Map(),
+	soundLibrary: new SoundLibrary(),
 	// Both programs start the plugin in its own folder.
 	images: loadKeyImages(process.cwd()),
 	translate,
@@ -40,6 +46,9 @@ streamDeck.actions.registerAction(new ToggleMuteAction(services));
 streamDeck.actions.registerAction(new ToggleDeafenAction(services));
 streamDeck.actions.registerAction(new HoldMicrophoneAction(services));
 streamDeck.actions.registerAction(new LeaveCallAction(services));
+streamDeck.actions.registerAction(new JoinChannelAction(services));
+streamDeck.actions.registerAction(new PlaySoundAction(services));
+streamDeck.actions.registerAction(new OpenAppAction(services));
 
 streamDeck.system.onApplicationDidLaunch(() => monitor.setAppRunning(true));
 streamDeck.system.onApplicationDidTerminate(() => monitor.setAppRunning(false));
@@ -58,6 +67,7 @@ applySettings(await streamDeck.settings.getGlobalSettings());
  * @param stored Global settings.
  */
 function applySettings(stored: Parameters<typeof parseConnectionSettings>[0]): void {
+	services.soundLibrary.load(stored);
 	const settings = parseConnectionSettings(stored);
 	const signature = JSON.stringify(settings ?? null);
 	if (signature !== lastSettings) {

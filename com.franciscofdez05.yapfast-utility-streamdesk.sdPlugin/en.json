@@ -1,6 +1,33 @@
 {
 	"Localization": {
+		"sounds": {
+			"quack": "Quack",
+			"airhorn": "Airhorn",
+			"cricket": "Cricket",
+			"golfClap": "Golf clap",
+			"sadHorn": "Sad horn",
+			"baDumTss": "Ba dum tss",
+			"added": "Added",
+			"chosen": "Chosen sound",
+			"servers": "Servers",
+			"add": "Add a server's sound..."
+		},
+		"rooms": {
+			"chosen": "Chosen channel",
+			"outdated": "Your Yapfast plugin is an old version that can't list channels. In Yapfast, install yapfast-plugin/plugin.js again, version 1.0.0 or later.",
+			"failed": "The channels couldn't be read. Check the status below and reload the list.",
+			"empty": "Yapfast shows no voice channel you can join. Paste your channel's link."
+		},
 		"status": {
+			"noChannel": {
+				"title": "Choose\nchannel"
+			},
+			"confirmJoin": {
+				"title": "Confirm\nin app"
+			},
+			"noSound": {
+				"title": "Choose\nsound"
+			},
 			"noCall": {
 				"title": "No call"
 			},

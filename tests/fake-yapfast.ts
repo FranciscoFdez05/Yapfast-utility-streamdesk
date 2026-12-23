@@ -53,7 +53,7 @@ export class FakeYapfast {
 
 /** A state answer's body, for a call with nothing muted unless said otherwise. */
 export function stateBody(revision: string, changes: Record<string, unknown> = {}): Record<string, unknown> {
-	return { protocol: 1, revision, inCall: true, muted: false, deafened: false, serverMuted: false, speaking: false, ...changes };
+	return { protocol: 1, revision, inCall: true, muted: false, deafened: false, serverMuted: false, speaking: false, room: "discord:1:2", pendingRoom: null, ...changes };
 }
 
 /**
@@ -63,14 +63,29 @@ export class FakeCall {
 	private body = stateBody("1-0");
 	private changes = 0;
 	private held: Incoming[] = [];
+	/** A plugin from before 1.0.0, with no channels. */
+	isOutdated = false;
+	rooms = [
+		{ id: "discord:1:2", name: "Lounge", server: "Home" },
+		{ id: "discord:1:3", name: "Music", server: "Home" },
+		{ id: "discord:5:6", name: "Lounge", server: "Work" },
+	];
 
 	readonly handle = (incoming: Incoming): void => {
 		if (incoming.method === "GET") {
-			if (incoming.path === `/v1/state?since=${String(this.body.revision)}`) {
+			if (incoming.path === "/v1/rooms") {
+				incoming.respond(this.isOutdated ? 404 : 200, { rooms: this.rooms });
+			} else if (incoming.path === `/v1/state?since=${String(this.body.revision)}`) {
 				this.held.push(incoming);
 			} else {
 				incoming.respond(200, this.body);
 			}
+			return;
+		}
+		const [path, query] = incoming.path.split("?");
+		if (path === "/v1/call/join") {
+			incoming.respond(202, { ok: true, waiting: true });
+			this.change({ pendingRoom: new URLSearchParams(query).get("room") });
 			return;
 		}
 		if (!this.body.inCall) {
@@ -83,7 +98,7 @@ export class FakeCall {
 			"/v1/mute/on": { muted: true },
 			"/v1/mute/off": { muted: false },
 			"/v1/deafen/toggle": { deafened: !this.body.deafened },
-			"/v1/call/leave": { inCall: false },
+			"/v1/call/leave": { inCall: false, room: null },
 		};
 		this.change(changesByPath[incoming.path] ?? {});
 	};

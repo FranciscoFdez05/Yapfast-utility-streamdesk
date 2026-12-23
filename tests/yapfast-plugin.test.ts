@@ -58,6 +58,62 @@ describe.skipIf(!helperPath)("plugin.js in Yapfast's own helper", () => {
 		expect(yapfast.problems).toEqual([]);
 	});
 
+	it("lists the voice channels the account may join, by server", async () => {
+		const yapfast = await start();
+		const bridge = await connect(yapfast);
+		expect(await bridge.listRooms()).toEqual([
+			{ id: "discord:1:2", name: "Lounge", server: "Home" },
+			{ id: "discord:1:3", name: "Music", server: "Home" },
+		]);
+		expect(yapfast.problems).toEqual([]);
+	});
+
+	it.each([
+		{ gesture: "a click on its toast", input: { kind: "clicked", from: "toast", id: "join:discord:1:3" } },
+		{ gesture: "its keybind", input: { kind: "keybind", action: "join" } },
+	])("joins a channel only once the person says so with $gesture", async ({ input }) => {
+		const yapfast = await start((prepared) => (prepared.voice = null));
+		const bridge = await connect(yapfast);
+		await bridge.run({ joinRoom: "discord:1:3" });
+		await vi.waitFor(() => expect(bridge.snapshot.call).toMatchObject({ inCall: false, pendingRoom: "discord:1:3" }));
+		expect(yapfast.calls.some((call) => call.startsWith("ui.toast") && call.includes("Music"))).toBe(true);
+
+		yapfast.input(input);
+		await vi.waitFor(() => expect(bridge.snapshot.call).toMatchObject({ inCall: true, room: "discord:1:3", pendingRoom: undefined }));
+		expect(yapfast.problems).toEqual([]);
+	});
+
+	it("forgets a join nobody confirmed", async () => {
+		const yapfast = await start((prepared) => (prepared.voice = null));
+		const bridge = await connect(yapfast);
+		await bridge.run({ joinRoom: "discord:1:3" });
+		await vi.waitFor(() => expect(bridge.snapshot.call?.pendingRoom).toBe("discord:1:3"));
+		yapfast.clockMs += 30_000;
+		yapfast.input({ kind: "keybind", action: "join" });
+		await vi.waitFor(() => expect(bridge.snapshot.call?.pendingRoom).toBeUndefined());
+		await settle();
+		expect(yapfast.calls.filter((call) => call.startsWith("voice.join"))).toHaveLength(1);
+		expect(yapfast.voice).toBeNull();
+	});
+
+	it("never joins a direct message, which would ring", async () => {
+		const yapfast = await start();
+		const bridge = await connect(yapfast);
+		await expect(bridge.run({ joinRoom: "discord:@me:7" })).rejects.toMatchObject({ failure: "refused" });
+		expect(yapfast.calls.some((call) => call.startsWith("voice.join"))).toBe(false);
+	});
+
+	it("plays a sound, and says why it can't", async () => {
+		const yapfast = await start();
+		const bridge = await connect(yapfast);
+		await bridge.run({ playSound: "1" });
+		expect(yapfast.calls).toContain('voice.soundboard_play {"sound":"1"}');
+		await expect(bridge.run({ playSound: "2" })).rejects.toThrow("doesn't offer that sound");
+		await bridge.run("leaveCall");
+		await vi.waitFor(() => expect(bridge.snapshot.call?.inCall).toBe(false));
+		await expect(bridge.run({ playSound: "1" })).rejects.toMatchObject({ failure: "notInCall" });
+	});
+
 	it("answers a held request in time when nothing changes", async () => {
 		const yapfast = await start();
 		const bridge = await connect(yapfast);

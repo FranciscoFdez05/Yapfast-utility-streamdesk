@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { BridgeClient } from "../src/bridge/bridge-client";
 import { type BridgeConnection, BridgeMonitor } from "../src/bridge/bridge-monitor";
+import type { BridgeCommand } from "../src/bridge/protocol";
 import { FakeCall, FakeYapfast } from "./fake-yapfast";
 
 const cleanups: (() => Promise<void> | void)[] = [];
@@ -62,13 +63,14 @@ describe("BridgeMonitor", () => {
 	});
 
 	it("runs commands in the order they were asked for", async () => {
-		const order: string[] = [];
+		const order: BridgeCommand[] = [];
 		const connection: BridgeConnection = {
 			readState: () => new Promise(() => {}),
 			run: async (command) => {
 				await new Promise((resolve) => setTimeout(resolve, command === "muteOff" ? 30 : 0));
 				order.push(command);
 			},
+			listRooms: async () => [],
 		};
 		const monitor = new BridgeMonitor(() => connection);
 		monitor.configure({ port: 1, token: "t" });

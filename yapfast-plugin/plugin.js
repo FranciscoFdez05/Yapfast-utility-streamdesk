@@ -19,10 +19,15 @@ const HOLD_MS = 10_000;
  * the plugin.
  */
 const SILENCE_MS = 60_000;
+/** How long a join waits for the person to say yes in Yapfast. */
+const JOIN_WAIT_MS = 30_000;
+/** Starts the id of the toast that asks; the room follows. */
+const JOIN_TOAST = "join:";
+const JOIN_KEYBIND = "join";
 
-/** The call as the keys need it. Nobody else's data is kept: no channel, no other person. */
+/** The call as the keys need it. Nobody else's data is kept. */
 function emptyState() {
-	return { inCall: false, muted: false, deafened: false, serverMuted: false, speaking: false, ownId: null };
+	return { inCall: false, room: null, muted: false, deafened: false, serverMuted: false, speaking: false, ownId: null };
 }
 
 /** Reads `voice.state`'s answer or a `voice_state` event's payload: `null` or a `null` room is no call. */
@@ -33,6 +38,7 @@ function stateFromVoiceView(view) {
 	const own = Array.isArray(view.people) ? view.people.find((person) => person && person.own === true) : undefined;
 	return {
 		inCall: true,
+		room: view.room,
 		muted: view.muted === true,
 		deafened: view.deafened === true,
 		serverMuted: own?.server_muted === true,
@@ -44,12 +50,23 @@ function stateFromVoiceView(view) {
 function sameState(a, b) {
 	return (
 		a.inCall === b.inCall &&
+		a.room === b.room &&
 		a.muted === b.muted &&
 		a.deafened === b.deafened &&
 		a.serverMuted === b.serverMuted &&
 		a.speaking === b.speaking &&
 		a.ownId === b.ownId
 	);
+}
+
+/** One value of a query, decoded, or an empty string when it is missing or malformed. */
+function queryValue(query, name) {
+	const pair = query.split("&").find((part) => part.startsWith(`${name}=`));
+	try {
+		return pair ? decodeURIComponent(pair.slice(name.length + 1)) : "";
+	} catch {
+		return "";
+	}
 }
 
 /**
@@ -59,9 +76,19 @@ function sameState(a, b) {
 function parseRoute(method, fullPath) {
 	const [path, query = ""] = String(fullPath).split("?", 2);
 	if (method === "GET" && path === "/v1/state") {
-		const pair = query.split("&").find((part) => part.startsWith("since="));
-		const since = pair ? decodeURIComponent(pair.slice("since=".length)) : "";
-		return { kind: "readState", since: since || null };
+		return { kind: "readState", since: queryValue(query, "since") || null };
+	}
+	if (method === "GET" && path === "/v1/rooms") {
+		return { kind: "listRooms" };
+	}
+	if (method === "POST" && path === "/v1/call/join") {
+		const room = queryValue(query, "room");
+		// A server's channel only: joining a DM's call would ring the people in it.
+		return /^discord:\d{1,20}:\d{1,20}$/.test(room) ? { kind: "join", room } : { kind: "invalid" };
+	}
+	if (method === "POST" && path === "/v1/sound/play") {
+		const sound = queryValue(query, "sound");
+		return /^\d{1,20}$/.test(sound) ? { kind: "run", command: { name: "playSound", sound } } : { kind: "invalid" };
 	}
 	if (method === "POST") {
 		const command = {
@@ -106,6 +133,12 @@ const plugin = {
 	listenTag: null,
 	/** `voice.state`, when its answer comes after the activation. */
 	stateTag: null,
+	/** What to do with the answers still to come, by their call's tag. */
+	waiting: new Map(),
+	/** Counts the endpoints opened: each numbers its requests from the start, so a late answer must not reach another's. */
+	endpointCount: 0,
+	/** The join waiting for the person: `{ room, sinceMs }`. */
+	pendingJoin: null,
 	lastRequestMs: 0,
 	/** The person has been told why the endpoint isn't open. */
 	hasWarned: false,
@@ -115,8 +148,29 @@ const plugin = {
 	},
 
 	body() {
-		const { inCall, muted, deafened, serverMuted, speaking } = this.state;
-		return { protocol: PROTOCOL_VERSION, revision: this.revision(), inCall, muted, deafened, serverMuted, speaking };
+		const { inCall, room, muted, deafened, serverMuted, speaking } = this.state;
+		const pendingRoom = this.pendingJoin?.room ?? null;
+		return { protocol: PROTOCOL_VERSION, revision: this.revision(), inCall, room, pendingRoom, muted, deafened, serverMuted, speaking };
+	},
+
+	/** Makes a call and hands over its answer, now or when it comes. */
+	ask(method, payload, onAnswer) {
+		const answer = yapfast.call(method, payload);
+		if (answer?.pending) {
+			this.waiting.set(String(answer.pending.tag), onAnswer);
+		} else {
+			onAnswer(answer);
+		}
+	},
+
+	/** Answers one request later on, unless its endpoint is gone by then. */
+	answerLater(request) {
+		const endpoint = this.endpointCount;
+		return (status, body) => {
+			if (endpoint === this.endpointCount) {
+				respond(request, status, body);
+			}
+		};
 	},
 
 	/** The time, or the last one known when Yapfast is too busy to say. */
@@ -128,6 +182,7 @@ const plugin = {
 	/** Asks Yapfast to serve the endpoint. Asking again replaces the last one, whose requests are numbered apart, so none may still be held. */
 	openEndpoint() {
 		this.answerHeld(() => true);
+		this.endpointCount += 1;
 		this.lastRequestMs = this.nowMs();
 		this.endpoint = "opening";
 		const answer = yapfast.call("net.listen", {});
@@ -175,6 +230,12 @@ const plugin = {
 			this.held.push({ request, sinceMs: this.lastRequestMs });
 		} else if (route.kind === "readState") {
 			respond(request, 200, this.body());
+		} else if (route.kind === "listRooms") {
+			this.listRooms(this.answerLater(request));
+		} else if (route.kind === "join") {
+			this.join(route.room, this.answerLater(request));
+		} else if (route.kind === "invalid") {
+			respond(request, 422, { error: "refused", reason: "the room or the sound isn't valid" });
 		} else if (route.kind === "run" && !this.state.inCall) {
 			respond(request, 409, { error: "notInCall" });
 		} else if (route.kind === "run") {
@@ -182,8 +243,15 @@ const plugin = {
 			if (accepted(answer)) {
 				respond(request, 200, { ok: true });
 			} else {
-				log("error", `${route.command.name} failed: ${describe(answer)}`);
-				respond(request, 500, { error: "commandFailed" });
+				const reason = describe(answer);
+				if (route.command.name === "playSound") {
+					// Mostly the person's to fix: deafened, or a sound this call doesn't offer.
+					log("warn", `the sound was refused: ${reason}`);
+					respond(request, 422, { error: "refused", reason });
+				} else {
+					log("error", `${route.command.name} failed: ${reason}`);
+					respond(request, 500, { error: "commandFailed" });
+				}
 			}
 		} else {
 			respond(request, 404, { error: "unknownRoute" });
@@ -199,8 +267,104 @@ const plugin = {
 				return yapfast.call("voice.set", { muted: command.muted });
 			case "toggleDeafen":
 				return yapfast.call("voice.set", { deafened: !this.state.deafened });
+			case "playSound":
+				return yapfast.call("voice.soundboard_play", { sound: command.sound });
 			default:
 				return yapfast.call("voice.leave", {});
+		}
+	},
+
+	/** Answers with the voice channels this account may join, under their server's name. */
+	listRooms(answer) {
+		const listed = yapfast.call("rooms.list", {});
+		if (!Array.isArray(listed?.ok)) {
+			log("warn", `the channels couldn't be read: ${describe(listed)}`);
+			answer(500, { error: "commandFailed" });
+			return;
+		}
+		const rooms = listed.ok.filter((room) => (room.kind === "voice" || room.kind === "stage") && room.server && !room.locked);
+		// Yapfast lists 200 rooms at most, so the channel of the call may be missing.
+		if (this.state.room && !rooms.some((room) => room.id === this.state.room)) {
+			const current = yapfast.call("rooms.get", { room: this.state.room })?.ok;
+			if (current?.server) {
+				rooms.unshift(current);
+			}
+		}
+		this.ask("servers.list", {}, (servers) => {
+			const names = new Map(Array.isArray(servers?.ok) ? servers.ok.map((server) => [server.id, server.name]) : []);
+			answer(200, {
+				rooms: rooms.map((room) => ({ id: room.id, name: room.name, server: names.get(room.server) ?? room.server })),
+			});
+		});
+	},
+
+	/**
+	 * Joins a voice channel. Yapfast only lets a plugin do it just after the person did something for
+	 * it in Yapfast, and a key of a Stream Deck isn't that, so the person is asked there: a click on
+	 * the toast, or the plugin's keybind, says yes.
+	 */
+	join(room, answer) {
+		if (this.state.room === room) {
+			answer(200, { ok: true });
+			return;
+		}
+		this.ask("voice.join", { room }, (joined) => {
+			if (accepted(joined)) {
+				this.setPendingJoin(null);
+				answer(200, { ok: true });
+			} else if (joined?.denied) {
+				const name = yapfast.call("rooms.get", { room })?.ok?.name;
+				this.setPendingJoin({ room, sinceMs: this.nowMs() });
+				yapfast.post("ui.toast", {
+					title: "Stream Desk",
+					text: name ? `Click here to join ${name}.` : "Click here to join the voice channel.",
+					id: JOIN_TOAST + room,
+					key: "join",
+					timeout_ms: JOIN_WAIT_MS,
+				});
+				answer(202, { ok: true, waiting: true });
+			} else {
+				const reason = describe(joined);
+				log("warn", `the channel couldn't be joined: ${reason}`);
+				answer(422, { error: "refused", reason });
+			}
+		});
+	},
+
+	/** Joins the room the person has just said yes to. */
+	confirmJoin(room) {
+		this.setPendingJoin(null);
+		this.ask("voice.join", { room }, (joined) => {
+			if (!accepted(joined)) {
+				log("warn", `the channel couldn't be joined: ${describe(joined)}`);
+				yapfast.post("ui.toast", { title: "Stream Desk", text: "That voice channel can't be joined now." });
+			}
+		});
+	},
+
+	/** What the person did in Yapfast. Each of these counts for it as their consent. */
+	handleInput(input) {
+		if (input?.kind === "clicked" && input.from === "toast" && String(input.id).startsWith(JOIN_TOAST)) {
+			this.confirmJoin(input.id.slice(JOIN_TOAST.length));
+		} else if (input?.kind === "keybind" && input.action === JOIN_KEYBIND) {
+			this.expireJoin();
+			if (this.pendingJoin) {
+				this.confirmJoin(this.pendingJoin.room);
+			}
+		}
+	},
+
+	expireJoin() {
+		if (this.pendingJoin && this.nowMs() - this.pendingJoin.sinceMs >= JOIN_WAIT_MS) {
+			this.setPendingJoin(null);
+		}
+	},
+
+	setPendingJoin(next) {
+		const hasChanged = this.pendingJoin?.room !== next?.room;
+		this.pendingJoin = next;
+		if (hasChanged) {
+			this.announce();
 		}
 	},
 
@@ -208,9 +372,17 @@ const plugin = {
 	update(next) {
 		if (!sameState(next, this.state)) {
 			this.state = next;
-			this.changes += 1;
-			this.answerHeld(() => true);
+			if (this.pendingJoin?.room === next.room) {
+				this.pendingJoin = null;
+			}
+			this.announce();
 		}
+	},
+
+	/** Tells whoever is waiting that something changed. */
+	announce() {
+		this.changes += 1;
+		this.answerHeld(() => true);
 	},
 
 	/** Answers the held requests `isDue` picks with the state as it is now. */
@@ -231,6 +403,7 @@ const plugin = {
 		if (this.startedMs === 0) {
 			this.startedMs = nowMs;
 		}
+		this.expireJoin();
 		this.answerHeld((held) => nowMs - held.sinceMs >= HOLD_MS);
 		const isSilent = nowMs - this.lastRequestMs >= SILENCE_MS;
 		if (this.endpoint === "closed" || (this.endpoint === "open" && isSilent)) {
@@ -269,6 +442,10 @@ yapfast.register({
 		plugin.openEndpoint();
 	},
 
+	input(input) {
+		plugin.handleInput(input);
+	},
+
 	event({ events = [], results = [], timers = [] }) {
 		for (const { call, answer } of results) {
 			const tag = String(call);
@@ -280,6 +457,10 @@ yapfast.register({
 				if (plugin.changes === 0 && answer && typeof answer === "object" && "ok" in answer) {
 					plugin.update(stateFromVoiceView(answer.ok));
 				}
+			} else {
+				const onAnswer = plugin.waiting.get(tag);
+				plugin.waiting.delete(tag);
+				onAnswer?.(answer);
 			}
 		}
 		for (const event of events) {

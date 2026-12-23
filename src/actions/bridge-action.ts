@@ -1,4 +1,5 @@
 import {
+	type DidReceiveSettingsEvent,
 	type KeyAction,
 	type SendToPluginEvent,
 	SingletonAction,
@@ -7,13 +8,17 @@ import {
 } from "@elgato/streamdeck";
 import type { JsonObject, JsonValue } from "@elgato/utils";
 
-import type { BridgeMonitor } from "../bridge/bridge-monitor";
+import type { BridgeMonitor, BridgeSnapshot } from "../bridge/bridge-monitor";
 import type { BridgeCommand } from "../bridge/protocol";
-import { describeKey, type KeyImage, type KeySubject } from "../ui/key-view";
+import type { SoundLibrary } from "../settings/sound-library";
+import { type KeyImage, type KeyView, wrapTitle } from "../ui/key-view";
 
 /** What every action needs, handed over by `plugin.ts`. */
 export type ActionServices = {
 	monitor: BridgeMonitor;
+	/** Names of the voice channels seen so far, by id. */
+	channelNames: Map<string, string>;
+	soundLibrary: SoundLibrary;
 	images: Readonly<Record<KeyImage, string>>;
 	translate: (key: string) => string;
 	reportError: (error: unknown) => void;
@@ -24,27 +29,40 @@ export type ActionServices = {
 export abstract class BridgeAction<T extends JsonObject = JsonObject> extends SingletonAction<T> {
 	/** Last view sent to each key. Speaking changes often, and OpenDeck saves the profile on every image. */
 	private readonly drawnViews = new Map<string, string>();
+	/** Settings of each key on screen. */
+	protected readonly keySettings = new Map<string, T>();
 
 	/**
 	 * @param services Shared services.
-	 * @param subject What this action's keys show.
+	 * @param describe Decides how a key looks, from its settings and the state.
 	 */
 	constructor(
 		protected readonly services: ActionServices,
-		private readonly subject: KeySubject,
+		private readonly describe: (snapshot: BridgeSnapshot, settings: T) => KeyView,
 	) {
 		super();
-		services.monitor.onChange(() => {
-			for (const action of this.actions) {
-				if (action.isKey()) {
-					void this.draw(action);
-				}
+		services.monitor.onChange(() => this.redraw());
+	}
+
+	/** Draws every key whose view has changed. */
+	protected redraw(): void {
+		for (const action of this.actions) {
+			if (action.isKey()) {
+				void this.draw(action);
 			}
-		});
+		}
 	}
 
 	override async onWillAppear(ev: WillAppearEvent<T>): Promise<void> {
 		this.drawnViews.delete(ev.action.id);
+		this.keySettings.set(ev.action.id, ev.payload.settings);
+		if (ev.action.isKey()) {
+			await this.draw(ev.action);
+		}
+	}
+
+	override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<T>): Promise<void> {
+		this.keySettings.set(ev.action.id, ev.payload.settings);
 		if (ev.action.isKey()) {
 			await this.draw(ev.action);
 		}
@@ -52,6 +70,7 @@ export abstract class BridgeAction<T extends JsonObject = JsonObject> extends Si
 
 	override onWillDisappear(ev: WillDisappearEvent<T>): Promise<void> | void {
 		this.drawnViews.delete(ev.action.id);
+		this.keySettings.delete(ev.action.id);
 	}
 
 	override async onSendToPlugin(ev: SendToPluginEvent<JsonValue, T>): Promise<void> {
@@ -79,8 +98,9 @@ export abstract class BridgeAction<T extends JsonObject = JsonObject> extends Si
 	}
 
 	private async draw(action: KeyAction<T>): Promise<void> {
-		const view = describeKey(this.subject, this.services.monitor.snapshot);
-		const signature = `${view.image}|${view.titleKey ?? ""}`;
+		const view = this.describe(this.services.monitor.snapshot, this.keySettings.get(action.id) ?? ({} as T));
+		const title = view.titleKey ? this.services.translate(view.titleKey) : view.name && wrapTitle(view.name);
+		const signature = `${view.image}|${title ?? ""}`;
 		if (this.drawnViews.get(action.id) === signature) {
 			return;
 		}
@@ -88,7 +108,7 @@ export abstract class BridgeAction<T extends JsonObject = JsonObject> extends Si
 		await Promise.all([
 			action.setImage(this.services.images[view.image]),
 			// Without a title of ours, the user's own shows again.
-			action.setTitle(view.titleKey && this.services.translate(view.titleKey)),
+			action.setTitle(title),
 		]);
 	}
 }
