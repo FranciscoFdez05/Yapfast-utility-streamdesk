@@ -1,6 +1,6 @@
 import { bridgeHost, commandTimeoutMs, stateTimeoutMs } from "../config";
 import type { ConnectionSettings } from "../settings/connection-settings";
-import { type BridgeCommand, BridgeError, type BridgeFailure, type CallState, parseCallState, parseRooms, pathOf, type VoiceRoom } from "./protocol";
+import { type BridgeCommand, BridgeError, type BridgeFailure, type CallState, parseAvatar, parseCallState, parseRooms, pathOf, type VoiceRoom } from "./protocol";
 
 /** Failures by HTTP status. 401 and 503 are Yapfast's own answers; the rest are its plugin's. */
 const failuresByStatus: Readonly<Record<number, BridgeFailure>> = {
@@ -27,11 +27,13 @@ export class BridgeClient {
 	 * Reads the state of the call.
 	 * @param since Revision already known. With one, the answer is held until there is a newer state.
 	 * @param signal Cancels the request.
+	 * @param rooms Voice channels to tell apart by whether someone is in them.
 	 * @returns The current state.
 	 * @throws {BridgeError} When the endpoint can't be reached or refuses the request.
 	 */
-	async readState(since: string | undefined, signal: AbortSignal): Promise<CallState> {
-		const query = since === undefined ? "" : `?since=${encodeURIComponent(since)}`;
+	async readState(since: string | undefined, signal: AbortSignal, rooms: readonly string[] = []): Promise<CallState> {
+		const parameters = [...(since === undefined ? [] : [`since=${encodeURIComponent(since)}`]), ...(rooms.length === 0 ? [] : [`rooms=${rooms.join(",")}`])];
+		const query = parameters.length === 0 ? "" : `?${parameters.join("&")}`;
 		const response = await this.request("GET", `/v1/state${query}`, AbortSignal.any([signal, AbortSignal.timeout(stateTimeoutMs)]));
 
 		return parseCallState(await response.json().catch(() => undefined));
@@ -55,6 +57,17 @@ export class BridgeClient {
 	async listRooms(): Promise<VoiceRoom[]> {
 		const response = await this.request("GET", "/v1/rooms", AbortSignal.timeout(commandTimeoutMs));
 		return parseRooms(await response.json().catch(() => undefined));
+	}
+
+	/**
+	 * Reads the avatar of someone in the call.
+	 * @param person Id of the person.
+	 * @returns The picture as a data URI.
+	 * @throws {BridgeError} When it can't be read.
+	 */
+	async readAvatar(person: string): Promise<string> {
+		const response = await this.request("GET", `/v1/person/avatar?person=${encodeURIComponent(person)}`, AbortSignal.timeout(commandTimeoutMs));
+		return parseAvatar(await response.json().catch(() => undefined));
 	}
 
 	private async request(method: string, path: string, signal: AbortSignal): Promise<Response> {

@@ -1,5 +1,5 @@
 import type { BridgeSnapshot } from "../bridge/bridge-monitor";
-import type { CallState } from "../bridge/protocol";
+import type { CallPerson, CallState } from "../bridge/protocol";
 
 /** What a key is about. */
 export type KeySubject = "microphone" | "sound" | "call";
@@ -20,9 +20,13 @@ export const keyImages = [
 	"call-idle",
 	"channel",
 	"channel-joined",
+	"channel-occupied",
 	"channel-idle",
 	"effect",
 	"effect-idle",
+	"person",
+	"person-muted",
+	"person-idle",
 	"open",
 	"offline",
 	"warning",
@@ -33,6 +37,8 @@ export type KeyImage = (typeof keyImages)[number];
 /** How a key looks: an image and a title, which is the localization key of a message or, without one, a name. */
 export type KeyView = {
 	image: KeyImage;
+	/** Data URI drawn in place of `image`. */
+	picture?: string;
 	titleKey?: string;
 	name?: string;
 };
@@ -89,7 +95,10 @@ export function describeChannelKey(room: KeyTarget, name: string | undefined, sn
 	if (call.pendingRoom === room) {
 		return { image: "channel-idle", titleKey: "status.confirmJoin.title" };
 	}
-	return { image: call.room === room ? "channel-joined" : "channel", name };
+	if (call.room === room) {
+		return { image: "channel-joined", name };
+	}
+	return { image: call.occupied?.includes(room) ? "channel-occupied" : "channel", name };
 }
 
 /**
@@ -112,6 +121,48 @@ export function describeSoundKey(sound: KeyTarget, name: string | undefined, sna
 	}
 	// Discord plays no sounds for someone deafened or muted by the server.
 	return { image: call.deafened || call.serverMuted ? "effect-idle" : "effect", name };
+}
+
+/**
+ * Decides how a key that silences someone looks.
+ * @param person Who the key is about, if there is anyone left for it.
+ * @param avatar Their avatar as a data URI, once it is read.
+ * @param snapshot State of the connection and the call.
+ * @returns The view to draw.
+ */
+export function describePersonKey(person: CallPerson | undefined, avatar: string | undefined, snapshot: BridgeSnapshot): KeyView {
+	const call = connectedCall(snapshot);
+	if ("image" in call) {
+		return call;
+	}
+	if (!call.people) {
+		return { image: "warning", titleKey: "status.incompatible.title" };
+	}
+	if (!call.inCall) {
+		return { image: "person-idle", titleKey: "status.noCall.title" };
+	}
+	if (!person) {
+		return { image: "person-idle" };
+	}
+	const { name, silenced } = person;
+	return { image: silenced ? "person-muted" : "person", picture: avatar && drawAvatar(avatar, name, silenced), name };
+}
+
+/**
+ * Draws an avatar over the whole key, darker under the name, and crossed out when silenced. Only
+ * plain shapes, as Stream Deck and OpenDeck don't draw the same SVG otherwise.
+ */
+function drawAvatar(avatar: string, name: string, isSilenced: boolean): string {
+	const bandHeight = wrapTitle(name).includes("\n") ? 58 : 34;
+	const silenced = `<rect width="144" height="144" fill="#1e1f26" fill-opacity="0.55"/>
+<path d="M44 16 100 76" fill="none" stroke="#1e1f26" stroke-width="20" stroke-linecap="round"/>
+<path d="M44 16 100 76" fill="none" stroke="#f2545b" stroke-width="10" stroke-linecap="round"/>
+<rect x="5" y="5" width="134" height="134" rx="18" fill="none" stroke="#f2545b" stroke-width="8"/>`;
+	const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="144" height="144" viewBox="0 0 144 144">
+<image width="144" height="144" xlink:href="${avatar}"/>
+<rect y="${144 - bandHeight}" width="144" height="${bandHeight}" fill="#1e1f26" fill-opacity="0.7"/>
+${isSilenced ? silenced : ""}</svg>`;
+	return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }
 
 /** What fits under the picture of a key. */

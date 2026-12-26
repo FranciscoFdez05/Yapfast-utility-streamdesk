@@ -114,6 +114,121 @@ describe.skipIf(!helperPath)("plugin.js in Yapfast's own helper", () => {
 		await expect(bridge.run({ playSound: "1" })).rejects.toMatchObject({ failure: "notInCall" });
 	});
 
+	it("silences someone for this account alone, and gives their volume back", async () => {
+		const yapfast = await start((prepared) => (prepared.volumes["7"] = { percent: 150, muted: false }));
+		const bridge = await connect(yapfast);
+		const adaIs = (silenced: boolean) => vi.waitFor(() => expect(bridge.snapshot.call?.people).toEqual([{ id: "7", name: "Ada", silenced, avatar: null }]));
+		await adaIs(false);
+		await bridge.run({ togglePerson: "7" });
+		await adaIs(true);
+		expect(yapfast.volumes["7"].percent).toBe(0);
+		await bridge.run({ togglePerson: "7" });
+		await adaIs(false);
+		expect(yapfast.volumes["7"].percent).toBe(150);
+		await expect(bridge.run({ togglePerson: "9" })).rejects.toMatchObject({ failure: "refused" });
+
+		// Muted in Yapfast's own menu, which no event tells of and no plugin can undo.
+		yapfast.volumes["7"].muted = true;
+		yapfast.tick();
+		await adaIs(true);
+		await expect(bridge.run({ togglePerson: "7" })).rejects.toThrow("only the menu can undo");
+		expect(yapfast.volumes["7"].percent).toBe(150);
+		expect(yapfast.problems).toEqual([]);
+	});
+
+	it("finds avatars as Yapfast learns them, and remembers them", async () => {
+		const avatar = "https://cdn.discordapp.com/avatars/7/a_1.webp?size=64";
+		const yapfast = await start();
+		const bridge = await connect(yapfast);
+		await expect(bridge.readAvatar("7")).rejects.toMatchObject({ failure: "refused" });
+		yapfast.avatars["7"] = avatar;
+		yapfast.tick();
+		await vi.waitFor(() => expect(bridge.snapshot.call?.people?.[0].avatar).toBe(avatar));
+		expect(await bridge.readAvatar("7")).toBe("data:image/png;base64,iVBORw0KGgoAAAA=");
+		expect(yapfast.calls).toContain('media.get {"url":"https://cdn.discordapp.com/avatars/7/a_1.png?size=128"}');
+		const { storage } = yapfast;
+		bridge.configure(undefined);
+		await yapfast.stop();
+
+		const next = await connect(await start((prepared) => Object.assign(prepared.storage, storage)));
+		expect(next.snapshot.call?.people?.[0].avatar).toBe(avatar);
+	});
+
+	it("searches for the avatar of someone Yapfast doesn't tell of, once", async () => {
+		const avatar = "https://cdn.discordapp.com/avatars/7/b.png?size=128";
+		const yapfast = await start((prepared) => (prepared.authors["7"] = avatar));
+		const bridge = await connect(yapfast);
+		yapfast.tick();
+		await vi.waitFor(() => expect(bridge.snapshot.call?.people?.[0].avatar).toBe(avatar), 3_000);
+		yapfast.tick();
+		await settle();
+		expect(yapfast.calls.filter((call) => call.startsWith("messages."))).toEqual([
+			'messages.search {"place":"1","query":"from:7"}',
+			'messages.history {"after":"1234567890123456788","limit":1,"room":"discord:1:4"}',
+		]);
+		expect(JSON.stringify(yapfast.storage)).toContain(avatar);
+		expect(JSON.stringify(yapfast.storage)).not.toContain("secret");
+		expect(yapfast.problems).toEqual([]);
+	});
+
+	it("waits before searching again for someone without messages", async () => {
+		const yapfast = await start();
+		await connect(yapfast);
+		const searches = () => yapfast.calls.filter((call) => call.startsWith("messages.search")).length;
+		yapfast.tick();
+		await vi.waitFor(() => expect(searches()).toBe(1));
+		await new Promise((resolve) => setTimeout(resolve, 800));
+		yapfast.tick();
+		await settle();
+		expect(searches()).toBe(1);
+		yapfast.clockMs += 30 * 60_000;
+		yapfast.tick();
+		await settle();
+		// That long without a request opens the endpoint again first; the client has to come back.
+		await vi.waitFor(() => {
+			yapfast.tick();
+			expect(searches()).toBe(2);
+		}, { timeout: 4_000, interval: 300 });
+		expect(yapfast.problems).toEqual([]);
+	});
+
+	it.each(["x", [1], { volumes: "abc", avatars: [1] }, { volumes: { 7: "loud" }, avatars: { 7: 3 } }])("does without stored data that is damaged: %j", async (stored) => {
+		const yapfast = await start((prepared) => (prepared.storage.people = stored));
+		const bridge = await connect(yapfast);
+		expect(bridge.snapshot.call?.people).toEqual([{ id: "7", name: "Ada", silenced: false, avatar: null }]);
+		await expect(bridge.readAvatar("7")).rejects.toMatchObject({ failure: "refused" });
+		yapfast.volumes["7"] = { percent: 0, muted: false };
+		await bridge.run({ togglePerson: "7" });
+		expect(yapfast.volumes["7"].percent).toBe(100);
+		expect(yapfast.problems).toEqual([]);
+	});
+
+	it("tells which of the watched channels have people", async () => {
+		const yapfast = await start((prepared) => (prepared.rooms[0].voice = [{ id: "7", name: "Ada", own: false }]));
+		const bridge = await connect(yapfast);
+		const occupiedAre = (rooms: string[]) => vi.waitFor(() => expect(bridge.snapshot.call?.occupied).toEqual(rooms));
+		await occupiedAre([]);
+		bridge.watchRooms(["discord:1:3", "discord:1:2", "discord:9:9"]);
+		await occupiedAre(["discord:1:2"]);
+		yapfast.setPeopleIn("discord:1:3", ["8"]);
+		await occupiedAre(["discord:1:2", "discord:1:3"]);
+		yapfast.setPeopleIn("discord:1:2", []);
+		await occupiedAre(["discord:1:3"]);
+
+		// Nobody's key is about this one.
+		const reads = () => yapfast.calls.filter((call) => call.startsWith("rooms.get")).length;
+		const before = reads();
+		yapfast.setPeopleIn("discord:1:5", ["8"]);
+		await settle();
+		expect(reads()).toBe(before);
+
+		// A change no event told of.
+		yapfast.rooms[1].voice = [];
+		yapfast.tick();
+		await occupiedAre([]);
+		expect(yapfast.problems).toEqual([]);
+	});
+
 	it("answers a held request in time when nothing changes", async () => {
 		const yapfast = await start();
 		const bridge = await connect(yapfast);

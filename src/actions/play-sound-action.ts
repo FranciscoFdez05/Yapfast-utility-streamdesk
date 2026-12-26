@@ -61,7 +61,7 @@ export class PlaySoundAction extends BridgeAction<SoundSettings> {
 	}
 
 	/** Lists Discord's sounds and the added ones by server, always with the chosen one. */
-	private listSounds(settings: SoundSettings): SoundGroup[] {
+	private listSounds(settings: SoundSettings | null): SoundGroup[] {
 		const { translate, soundLibrary } = this.services;
 		const groups = new Map<string, SoundGroup>();
 		const add = (group: string, label: string, value: string): void => {
@@ -76,7 +76,7 @@ export class PlaySoundAction extends BridgeAction<SoundSettings> {
 		}
 		// The property inspector opens its form with this one, which no key plays.
 		add(translate("sounds.servers"), `➕ ${translate("sounds.add")}`, "add");
-		const chosen = settings.sound;
+		const chosen = settings?.sound;
 		if (chosen && ![...groups.values()].some(({ children }) => children.some(({ value }) => value === chosen))) {
 			add(translate("sounds.chosen"), parseSound(settings) ?? chosen, chosen);
 		}

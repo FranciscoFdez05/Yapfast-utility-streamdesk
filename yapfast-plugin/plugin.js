@@ -24,10 +24,22 @@ const JOIN_WAIT_MS = 30_000;
 /** Starts the id of the toast that asks; the room follows. */
 const JOIN_TOAST = "join:";
 const JOIN_KEYBIND = "join";
+/** How long a channel is watched after the last state request that named it. */
+const WATCH_MS = 60_000;
+/** The most channels watched at once. */
+const MAX_WATCHED = 100;
+/** Where what is known of people is stored, as an instance may go at any moment. */
+const PEOPLE_KEY = "people";
+/** How many avatars are remembered. The ones seen longest ago go first. */
+const MAX_AVATARS = 500;
+/** Wait before searching again for the avatar of someone whose search found none. */
+const SEARCH_AGAIN_MS = 30 * 60_000;
+/** After this long without an answer, a search is given up. */
+const SEARCH_WAIT_MS = 60_000;
 
-/** The call as the keys need it. Nobody else's data is kept. */
+/** The call as the keys need it. Of everyone else, only an id, a name, an avatar and whether this account has silenced them. */
 function emptyState() {
-	return { inCall: false, room: null, muted: false, deafened: false, serverMuted: false, speaking: false, ownId: null };
+	return { inCall: false, room: null, muted: false, deafened: false, serverMuted: false, speaking: false, ownId: null, people: [] };
 }
 
 /** Reads `voice.state`'s answer or a `voice_state` event's payload: `null` or a `null` room is no call. */
@@ -35,7 +47,8 @@ function stateFromVoiceView(view) {
 	if (!view || typeof view.room !== "string") {
 		return emptyState();
 	}
-	const own = Array.isArray(view.people) ? view.people.find((person) => person && person.own === true) : undefined;
+	const people = Array.isArray(view.people) ? view.people.filter((person) => typeof person?.id === "string") : [];
+	const own = people.find((person) => person.own === true);
 	return {
 		inCall: true,
 		room: view.room,
@@ -43,7 +56,8 @@ function stateFromVoiceView(view) {
 		deafened: view.deafened === true,
 		serverMuted: own?.server_muted === true,
 		speaking: own?.speaking === true,
-		ownId: typeof own?.id === "string" ? own.id : null,
+		ownId: own?.id ?? null,
+		people: people.filter((person) => person !== own).map(({ id, name }) => ({ id, name: String(name ?? ""), silenced: false, avatar: null })),
 	};
 }
 
@@ -55,8 +69,24 @@ function sameState(a, b) {
 		a.deafened === b.deafened &&
 		a.serverMuted === b.serverMuted &&
 		a.speaking === b.speaking &&
-		a.ownId === b.ownId
+		a.ownId === b.ownId &&
+		JSON.stringify(a.people) === JSON.stringify(b.people)
 	);
+}
+
+/** Whether this is an address on the only server avatars come from. */
+function isAvatarAddress(avatar) {
+	return typeof avatar === "string" && avatar.startsWith("https://cdn.discordapp.com/");
+}
+
+/** The address of an avatar as a PNG the size of a key, which every Stream Deck program can draw. */
+function pictureAddress(avatar) {
+	return `${avatar.split("?")[0].replace(/\.(webp|gif|jpe?g)$/, ".png")}?size=128`;
+}
+
+/** The part of a message's id that Discord knows, or an empty string: Yapfast may write it as `d:<id>`. */
+function bareMessageId(message) {
+	return /^(?:d:)?(\d{1,20})$/.exec(String(message))?.[1] ?? "";
 }
 
 /** One value of a query, decoded, or an empty string when it is missing or malformed. */
@@ -69,6 +99,11 @@ function queryValue(query, name) {
 	}
 }
 
+/** Whether this is a server's voice channel, and not a DM. */
+function isServerRoom(room) {
+	return /^discord:\d{1,20}:\d{1,20}$/.test(room);
+}
+
 /**
  * Recognises a request by its method and its path. Commands carry everything in the path: there
  * is no body to decode and nothing free-form for a caller to get wrong.
@@ -76,7 +111,7 @@ function queryValue(query, name) {
 function parseRoute(method, fullPath) {
 	const [path, query = ""] = String(fullPath).split("?", 2);
 	if (method === "GET" && path === "/v1/state") {
-		return { kind: "readState", since: queryValue(query, "since") || null };
+		return { kind: "readState", since: queryValue(query, "since") || null, rooms: queryValue(query, "rooms").split(",").filter(isServerRoom) };
 	}
 	if (method === "GET" && path === "/v1/rooms") {
 		return { kind: "listRooms" };
@@ -84,11 +119,18 @@ function parseRoute(method, fullPath) {
 	if (method === "POST" && path === "/v1/call/join") {
 		const room = queryValue(query, "room");
 		// A server's channel only: joining a DM's call would ring the people in it.
-		return /^discord:\d{1,20}:\d{1,20}$/.test(room) ? { kind: "join", room } : { kind: "invalid" };
+		return isServerRoom(room) ? { kind: "join", room } : { kind: "invalid" };
 	}
 	if (method === "POST" && path === "/v1/sound/play") {
 		const sound = queryValue(query, "sound");
 		return /^\d{1,20}$/.test(sound) ? { kind: "run", command: { name: "playSound", sound } } : { kind: "invalid" };
+	}
+	if (method === "GET" && path === "/v1/person/avatar") {
+		return { kind: "readAvatar", person: queryValue(query, "person") };
+	}
+	if (method === "POST" && path === "/v1/person/toggle") {
+		const person = queryValue(query, "person");
+		return person ? { kind: "run", command: { name: "togglePerson", person } } : { kind: "invalid" };
 	}
 	if (method === "POST") {
 		const command = {
@@ -137,6 +179,18 @@ const plugin = {
 	waiting: new Map(),
 	/** Counts the endpoints opened: each numbers its requests from the start, so a late answer must not reach another's. */
 	endpointCount: 0,
+	/** How loud each person silenced from a key was before, by id, to give it back. */
+	volumes: new Map(),
+	/** Addresses of the avatars seen so far, by person. Yapfast only tells those of friends and of the open room; the rest are searched for. */
+	avatars: new Map(),
+	/** When the avatar of each person was last searched for. */
+	searched: new Map(),
+	/** The search under way: `{ sinceMs }`. */
+	search: null,
+	/** Channels the keys are about, with when each was last asked for. */
+	watched: new Map(),
+	/** Those of them with someone in. */
+	occupied: [],
 	/** The join waiting for the person: `{ room, sinceMs }`. */
 	pendingJoin: null,
 	lastRequestMs: 0,
@@ -148,9 +202,9 @@ const plugin = {
 	},
 
 	body() {
-		const { inCall, room, muted, deafened, serverMuted, speaking } = this.state;
+		const { inCall, room, muted, deafened, serverMuted, speaking, people } = this.state;
 		const pendingRoom = this.pendingJoin?.room ?? null;
-		return { protocol: PROTOCOL_VERSION, revision: this.revision(), inCall, room, pendingRoom, muted, deafened, serverMuted, speaking };
+		return { protocol: PROTOCOL_VERSION, revision: this.revision(), inCall, room, pendingRoom, muted, deafened, serverMuted, speaking, people, occupied: this.occupied };
 	},
 
 	/** Makes a call and hands over its answer, now or when it comes. */
@@ -226,16 +280,21 @@ const plugin = {
 		const request = incoming.request;
 		this.lastRequestMs = this.nowMs();
 		const route = parseRoute(incoming.method, incoming.path);
+		if (route.kind === "readState") {
+			this.watch(route.rooms);
+		}
 		if (route.kind === "readState" && route.since === this.revision()) {
 			this.held.push({ request, sinceMs: this.lastRequestMs });
 		} else if (route.kind === "readState") {
 			respond(request, 200, this.body());
 		} else if (route.kind === "listRooms") {
 			this.listRooms(this.answerLater(request));
+		} else if (route.kind === "readAvatar") {
+			this.readAvatar(route.person, this.answerLater(request));
 		} else if (route.kind === "join") {
 			this.join(route.room, this.answerLater(request));
 		} else if (route.kind === "invalid") {
-			respond(request, 422, { error: "refused", reason: "the room or the sound isn't valid" });
+			respond(request, 422, { error: "refused", reason: "the room, the sound or the person isn't valid" });
 		} else if (route.kind === "run" && !this.state.inCall) {
 			respond(request, 409, { error: "notInCall" });
 		} else if (route.kind === "run") {
@@ -244,9 +303,9 @@ const plugin = {
 				respond(request, 200, { ok: true });
 			} else {
 				const reason = describe(answer);
-				if (route.command.name === "playSound") {
-					// Mostly the person's to fix: deafened, or a sound this call doesn't offer.
-					log("warn", `the sound was refused: ${reason}`);
+				if (route.command.name === "playSound" || route.command.name === "togglePerson") {
+					// Mostly the person's to fix: deafened, a sound this call doesn't offer, or someone muted in Yapfast's own menu.
+					log("warn", `${route.command.name} was refused: ${reason}`);
 					respond(request, 422, { error: "refused", reason });
 				} else {
 					log("error", `${route.command.name} failed: ${reason}`);
@@ -269,8 +328,188 @@ const plugin = {
 				return yapfast.call("voice.set", { deafened: !this.state.deafened });
 			case "playSound":
 				return yapfast.call("voice.soundboard_play", { sound: command.sound });
+			case "togglePerson":
+				return this.togglePerson(command.person);
 			default:
 				return yapfast.call("voice.leave", {});
+		}
+	},
+
+	/**
+	 * Silences someone for this account alone, or lets them be heard again. Yapfast gives plugins a
+	 * person's volume but not the mute of their menu, so silent is a volume of 0.
+	 */
+	togglePerson(person) {
+		if (!this.state.people.some(({ id }) => id === person)) {
+			return { error: { message: "that person isn't in the call" } };
+		}
+		const current = yapfast.call("voice.person_volume", { person });
+		if (typeof current?.ok?.percent !== "number") {
+			return { error: { message: `their volume couldn't be read: ${describe(current)}` } };
+		}
+		const { percent, muted } = current.ok;
+		if (muted) {
+			this.refreshPeople();
+			return { error: { message: "that person is muted in Yapfast's own menu, which only the menu can undo" } };
+		}
+		const silenced = percent > 0;
+		const answer = yapfast.call("voice.set_person_volume", { person, percent: silenced ? 0 : (this.volumes.get(person) ?? 100) });
+		if (accepted(answer)) {
+			if (silenced) {
+				this.volumes.set(person, percent);
+			} else {
+				this.volumes.delete(person);
+			}
+			this.savePeople();
+			// No event tells of a volume, so this one is noted here.
+			this.update({ ...this.state, people: this.state.people.map((other) => (other.id === person ? { ...other, silenced } : other)) });
+		}
+		return answer;
+	},
+
+	/** Reads what was stored. Anything damaged is left out, as it can be learnt again. */
+	loadPeople() {
+		const stored = yapfast.call("storage.get", { key: PEOPLE_KEY })?.ok;
+		this.volumes = new Map(Object.entries(stored?.volumes ?? {}).filter(([, percent]) => Number.isInteger(percent) && percent > 0 && percent <= 400));
+		this.avatars = new Map(Object.entries(stored?.avatars ?? {}).filter(([, avatar]) => isAvatarAddress(avatar)));
+	},
+
+	savePeople() {
+		const value = { volumes: Object.fromEntries(this.volumes), avatars: Object.fromEntries(this.avatars) };
+		const answer = yapfast.call("storage.set", { key: PEOPLE_KEY, value });
+		if (!accepted(answer)) {
+			log("info", `what is known of people wasn't stored: ${describe(answer)}`);
+		}
+	},
+
+	/** Answers with someone's avatar, which Yapfast fetches itself when it has no copy. */
+	readAvatar(person, answer) {
+		const avatar = this.state.people.find(({ id }) => id === person)?.avatar;
+		if (!avatar) {
+			answer(422, { error: "refused", reason: "that person's avatar isn't known" });
+			return;
+		}
+		this.ask("media.get", { url: pictureAddress(avatar) }, (media) => {
+			if (typeof media?.ok?.bytes_base64 === "string") {
+				answer(200, { picture: media.ok.bytes_base64 });
+			} else {
+				answer(422, { error: "refused", reason: `the avatar couldn't be read: ${describe(media)}` });
+			}
+		});
+	},
+
+	/** Fills in who is silenced and their avatars, as Yapfast has it now. What it is too busy to say stays as it was. */
+	withDetails(state) {
+		let isAnswering = true;
+		let hasNewAvatars = false;
+		const people = state.people.map((person) => {
+			const known = this.state.people.find(({ id }) => id === person.id)?.silenced ?? false;
+			// One call that waits is enough: a full channel of them would hold the plugin for too long.
+			const volume = isAnswering ? yapfast.call("voice.person_volume", { person: person.id })?.ok : undefined;
+			isAnswering = typeof volume?.percent === "number";
+			const avatar = isAnswering ? yapfast.call("people.get", { person: person.id })?.ok?.avatar : undefined;
+			if (isAvatarAddress(avatar) && avatar !== this.avatars.get(person.id)) {
+				this.rememberAvatar(person.id, avatar);
+				hasNewAvatars = true;
+			}
+			return {
+				...person,
+				silenced: isAnswering ? volume.muted === true || volume.percent === 0 : known,
+				avatar: this.avatars.get(person.id) ?? null,
+			};
+		});
+		if (hasNewAvatars) {
+			this.savePeople();
+		}
+		return { ...state, people };
+	},
+
+	/** Notices the volumes changed in Yapfast's window and the avatars it has learnt, which no event tells of. */
+	refreshPeople() {
+		this.update(this.withDetails(this.state));
+	},
+
+	/**
+	 * Looks for one missing avatar in the last message that person wrote in the call's server, as
+	 * Yapfast tells a message's author whole. One person at a time, and only with a client
+	 * connected: the limit on searches is the account's. Nothing of the message is kept.
+	 */
+	searchAvatar() {
+		const nowMs = this.nowMs();
+		const { room, people } = this.state;
+		const isBusy = this.search && nowMs - this.search.sinceMs < SEARCH_WAIT_MS;
+		if (isBusy || this.endpoint !== "open" || nowMs - this.lastRequestMs >= SILENCE_MS || !isServerRoom(String(room))) {
+			return;
+		}
+		const person = people.find(({ id, avatar }) => !avatar && nowMs - (this.searched.get(id) ?? -Infinity) >= SEARCH_AGAIN_MS)?.id;
+		if (!person) {
+			return;
+		}
+		const search = { sinceMs: nowMs };
+		this.search = search;
+		this.searched.set(person, nowMs);
+		const finish = (problem) => {
+			if (this.search === search) {
+				this.search = null;
+			}
+			if (problem) {
+				log("info", `an avatar wasn't found: ${problem}`);
+			}
+		};
+		this.ask("messages.search", { place: room.split(":")[1], query: `from:${person}` }, (found) => {
+			const hit = found?.ok?.hits?.find(({ author }) => author === person);
+			const message = bareMessageId(hit?.message);
+			if (!message) {
+				finish(found?.ok ? "no message of theirs in this server" : describe(found));
+				return;
+			}
+			// The page that starts just before the message, cut to one, is that message alone.
+			const after = String(BigInt(message) - 1n);
+			this.ask("messages.history", { room: hit.room, after, limit: 1 }, (page) => {
+				const author = Array.isArray(page?.ok) ? page.ok[0]?.author : undefined;
+				if (author?.id !== person || !isAvatarAddress(author.avatar)) {
+					finish(page?.ok ? "their message doesn't tell it" : describe(page));
+					return;
+				}
+				finish();
+				this.rememberAvatar(person, author.avatar);
+				this.savePeople();
+				this.refreshPeople();
+			});
+		});
+	},
+
+	/** Keeps an avatar as the newest one, dropping the oldest when there are too many. */
+	rememberAvatar(person, avatar) {
+		this.avatars.delete(person);
+		this.avatars.set(person, avatar);
+		this.avatars = new Map([...this.avatars].slice(-MAX_AVATARS));
+	},
+
+	/** Notes the channels a client's keys are about. Several clients may each have their own. */
+	watch(rooms) {
+		const hasNew = rooms.some((room) => !this.watched.has(room));
+		for (const room of rooms) {
+			this.watched.delete(room);
+			this.watched.set(room, this.lastRequestMs);
+		}
+		if (hasNew) {
+			this.watched = new Map([...this.watched].slice(-MAX_WATCHED));
+			this.refreshOccupied();
+		}
+	},
+
+	/** Reads which of the watched channels have someone in. What Yapfast is too busy to say stays as it was. */
+	refreshOccupied() {
+		let isAnswering = true;
+		const occupied = [...this.watched.keys()].sort().filter((room) => {
+			const answer = isAnswering ? yapfast.call("rooms.get", { room }) : undefined;
+			isAnswering = answer !== null && typeof answer === "object" && "ok" in answer;
+			return isAnswering ? (answer.ok?.voice?.length ?? 0) > 0 : this.occupied.includes(room);
+		});
+		if (occupied.join() !== this.occupied.join()) {
+			this.occupied = occupied;
+			this.announce();
 		}
 	},
 
@@ -404,11 +643,15 @@ const plugin = {
 			this.startedMs = nowMs;
 		}
 		this.expireJoin();
+		this.refreshPeople();
+		this.watched = new Map([...this.watched].filter(([, seenMs]) => nowMs - seenMs < WATCH_MS));
+		this.refreshOccupied();
 		this.answerHeld((held) => nowMs - held.sinceMs >= HOLD_MS);
 		const isSilent = nowMs - this.lastRequestMs >= SILENCE_MS;
 		if (this.endpoint === "closed" || (this.endpoint === "open" && isSilent)) {
 			this.openEndpoint();
 		}
+		this.searchAvatar();
 	},
 };
 
@@ -429,13 +672,14 @@ yapfast.register({
 	activate() {
 		// Nothing here may throw for Yapfast being slow: a failed activation is a fault, and three of them suspend the plugin.
 		plugin.startedMs = plugin.nowMs();
+		plugin.loadPeople();
 		// The timer keeps the instance alive and, should it be evicted anyway, starts a new one that opens the endpoint again.
 		yapfast.call("timers.every", { interval_ms: TICK_MS, tag: TICK_TAG });
 		const answer = yapfast.call("voice.state", {});
 		if (answer?.pending) {
 			plugin.stateTag = String(answer.pending.tag);
 		} else if (answer && typeof answer === "object" && "ok" in answer) {
-			plugin.state = stateFromVoiceView(answer.ok);
+			plugin.state = plugin.withDetails(stateFromVoiceView(answer.ok));
 		} else {
 			log("warn", `the call couldn't be read: ${describe(answer)}`);
 		}
@@ -455,7 +699,7 @@ yapfast.register({
 				plugin.stateTag = null;
 				// An event that came first is newer than this answer.
 				if (plugin.changes === 0 && answer && typeof answer === "object" && "ok" in answer) {
-					plugin.update(stateFromVoiceView(answer.ok));
+					plugin.update(plugin.withDetails(stateFromVoiceView(answer.ok)));
 				}
 			} else {
 				const onAnswer = plugin.waiting.get(tag);
@@ -463,9 +707,14 @@ yapfast.register({
 				onAnswer?.(answer);
 			}
 		}
+		// These tell of every channel of every server, and a burst comes together.
+		if (events.some(({ kind, payload }) => (kind === "voice_join" || kind === "voice_leave") && plugin.watched.has(payload?.room))) {
+			plugin.refreshOccupied();
+		}
 		for (const event of events) {
 			if (event.kind === "voice_state") {
-				plugin.update(stateFromVoiceView(event.payload));
+				plugin.update(plugin.withDetails(stateFromVoiceView(event.payload)));
+				plugin.searchAvatar();
 			} else if (event.kind === "speaking") {
 				const person = event.payload?.person;
 				if (typeof person === "string" && person === plugin.state.ownId) {

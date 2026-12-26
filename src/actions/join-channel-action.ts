@@ -1,4 +1,4 @@
-import streamDeck, { action, type DidReceiveSettingsEvent, type KeyDownEvent, type SendToPluginEvent, type WillAppearEvent } from "@elgato/streamdeck";
+import streamDeck, { action, type DidReceiveSettingsEvent, type KeyDownEvent, type SendToPluginEvent, type WillAppearEvent, type WillDisappearEvent } from "@elgato/streamdeck";
 import type { JsonValue } from "@elgato/utils";
 
 import type { ConnectionStatus } from "../bridge/bridge-monitor";
@@ -31,12 +31,19 @@ export class JoinChannelAction extends BridgeAction<JoinSettings> {
 
 	override async onWillAppear(ev: WillAppearEvent<JoinSettings>): Promise<void> {
 		await super.onWillAppear(ev);
+		this.watchRooms();
 		await this.loadMissingName(ev.payload.settings);
 	}
 
 	override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<JoinSettings>): Promise<void> {
 		await super.onDidReceiveSettings(ev);
+		this.watchRooms();
 		await this.loadMissingName(ev.payload.settings);
+	}
+
+	override async onWillDisappear(ev: WillDisappearEvent<JoinSettings>): Promise<void> {
+		await super.onWillDisappear(ev);
+		this.watchRooms();
 	}
 
 	override async onKeyDown(ev: KeyDownEvent<JoinSettings>): Promise<void> {
@@ -52,9 +59,14 @@ export class JoinChannelAction extends BridgeAction<JoinSettings> {
 		await super.onSendToPlugin(ev);
 		const payload = ev.payload;
 		if (typeof payload === "object" && payload !== null && "event" in payload && payload.event === "getRooms") {
-			const list = await this.listRooms((await ev.action.getSettings()).room);
+			const list = await this.listRooms(((await ev.action.getSettings()) as JoinSettings | null)?.room);
 			await streamDeck.ui.sendToPropertyInspector({ event: "getRooms", ...list });
 		}
+	}
+
+	/** Asks whether there are people in the channels of the keys on screen. */
+	private watchRooms(): void {
+		this.services.monitor.watchRooms([...this.keySettings.values()].flatMap((settings) => parseRoom(settings) ?? []));
 	}
 
 	/** Reads the channels, and shows their names on the keys. */

@@ -13,19 +13,19 @@ Repite la parte común en cada combinación. Hace falta una llamada de voz de ve
 ### Windows con Elgato Stream Deck
 
 - [ ] El `.streamDeckPlugin` se instala con doble clic.
-- [ ] Aparecen las siete acciones con su icono.
+- [ ] Aparecen las ocho acciones con su icono.
 
 ### Windows con OpenDeck
 
 - [ ] `node --version` responde con la 20.5.1 o superior.
 - [ ] El `.streamDeckPlugin` se instala desde **Plugins** y no sale ningún aviso.
-- [ ] Aparecen las siete acciones con su icono.
+- [ ] Aparecen las ocho acciones con su icono.
 
 ### Linux con OpenDeck
 
 - [ ] `node --version` responde con la 20.5.1 o superior.
 - [ ] El `.streamDeckPlugin` se instala desde **Plugins** y no sale ningún aviso, sin Wine.
-- [ ] Aparecen las siete acciones con su icono.
+- [ ] Aparecen las ocho acciones con su icono.
 - [ ] Con Yapfast abierto y su plugin apagado, la tecla dice `Plugin inactivo`, no `Yapfast cerrado`. Comprueba que el proceso se detecta con el nombre `yapfast`.
 
 ## Parte común
@@ -54,11 +54,20 @@ Repite la parte común en cada combinación. Hace falta una llamada de voz de ve
 - [ ] Al pulsar **Entrar en un canal de voz**, la tecla dice `Confirma en la app` y sale el aviso. Al hacer clic en él, entras y la tecla se pone verde.
 - [ ] Con un atajo asignado en **Settings > Keybinds**, el atajo confirma igual que el clic. También desde una multiacción.
 - [ ] Sin confirmar, la tecla vuelve a su estado en menos de un minuto.
+- [ ] Cuando alguien entra en un canal elegido en el que no estás, su tecla se pone con el borde azul. Cuando se va el último, se le quita. También sin llamada.
 - [ ] En otra llamada, Yapfast pregunta si quieres cambiar.
 - [ ] Las teclas muestran el nombre del canal y el del sonido.
 - [ ] **Añadir a la lista** guarda un sonido del servidor, lo deja elegido y sale en otra tecla. El token sigue ahí.
 - [ ] **Escuchar** reproduce el sonido solo en tu equipo.
 - [ ] **Reproducir sonido** suena para toda la llamada, y muestra el aviso con un ID que no existe.
+
+### Miembros de la llamada
+
+- [ ] Con varias teclas **Miembro de la llamada**, cada una muestra a una persona distinta, y tú no sales.
+- [ ] Cada tecla muestra la foto de su persona, con el nombre legible. Silenciada, sale oscura y tachada.
+- [ ] La foto de alguien que no es tu amigo sale sola en menos de un minuto, sin abrir ningún canal, si ha escrito en ese servidor.
+- [ ] Al pulsar una, dejas de oír a esa persona y los demás la siguen oyendo. Al pulsarla otra vez, vuelve con el volumen que tenía.
+- [ ] Cuando alguien entra o sale, los demás no cambian de tecla.
 
 ### Abrir Yapfast
 

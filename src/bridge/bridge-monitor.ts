@@ -1,4 +1,4 @@
-import { refusedRetryDelayMs, retryDelaysMs } from "../config";
+import { refusedRetryDelayMs, retryDelaysMs, watchDelayMs } from "../config";
 import type { ConnectionSettings } from "../settings/connection-settings";
 import type { BridgeClient } from "./bridge-client";
 import { type BridgeCommand, BridgeError, type BridgeFailure, type CallState, type VoiceRoom } from "./protocol";
@@ -21,7 +21,7 @@ export type BridgeSnapshot = {
 };
 
 /** The part of the client the monitor needs, so tests can stand in for it. */
-export type BridgeConnection = Pick<BridgeClient, "readState" | "run" | "listRooms">;
+export type BridgeConnection = Pick<BridgeClient, "readState" | "run" | "listRooms" | "readAvatar">;
 
 /**
  * Keeps one connection to the bridge: follows the call's state, reconnects by itself and runs the key
@@ -35,6 +35,10 @@ export class BridgeMonitor {
 	private wake?: () => void;
 	private lastCommand: Promise<void> = Promise.resolve();
 	private isAppRunning = false;
+	private rooms: readonly string[] = [];
+	/** The state request under way, and the channels it asks about. */
+	private poll?: { rooms: readonly string[]; abort: () => void };
+	private watchTimer?: NodeJS.Timeout;
 
 	/**
 	 * @param connect Makes a connection for some settings.
@@ -91,6 +95,22 @@ export class BridgeMonitor {
 	}
 
 	/**
+	 * Chooses the voice channels whose people the state tells of.
+	 * @param rooms Ids of the channels.
+	 */
+	watchRooms(rooms: Iterable<string>): void {
+		this.rooms = [...new Set(rooms)].sort();
+		// Asking less can wait for the next request, but a new channel can't.
+		this.watchTimer ??= setTimeout(() => {
+			this.watchTimer = undefined;
+			const { poll } = this;
+			if (poll && this.rooms.some((room) => !poll.rooms.includes(room))) {
+				poll.abort();
+			}
+		}, watchDelayMs);
+	}
+
+	/**
 	 * Runs a command after the ones already asked for, so a press and its release can't cross.
 	 * @param command What to do.
 	 * @throws {BridgeError} When it was not done.
@@ -121,6 +141,19 @@ export class BridgeMonitor {
 		return this.connection.listRooms();
 	}
 
+	/**
+	 * Reads the avatar of someone in the call.
+	 * @param person Id of the person.
+	 * @returns The picture as a data URI.
+	 * @throws {BridgeError} When it can't be read.
+	 */
+	async readAvatar(person: string): Promise<string> {
+		if (!this.connection) {
+			throw new BridgeError("unreachable", "the connection is not configured");
+		}
+		return this.connection.readAvatar(person);
+	}
+
 	private retryNow(): void {
 		this.wake?.();
 	}
@@ -131,8 +164,11 @@ export class BridgeMonitor {
 		let failures = 0;
 
 		while (!signal.aborted) {
+			const restart = new AbortController();
+			const poll = { rooms: this.rooms, abort: () => restart.abort() };
+			this.poll = poll;
 			try {
-				const call = await connection.readState(revision, signal);
+				const call = await connection.readState(revision, AbortSignal.any([signal, restart.signal]), poll.rooms);
 				if (signal.aborted) {
 					return;
 				}
@@ -142,6 +178,9 @@ export class BridgeMonitor {
 			} catch (error) {
 				if (signal.aborted) {
 					return;
+				}
+				if (restart.signal.aborted) {
+					continue;
 				}
 				const failure = error instanceof BridgeError ? error.failure : "incompatible";
 				const status = this.statusFor(failure);

@@ -9,7 +9,7 @@
 <h1 align="center">Yapfast-utility-streamdesk</h1>
 
 <p align="center">
-	<a href="https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest"><img src="https://img.shields.io/badge/versi%C3%B3n-1.0.0-5B6EE1" alt="Versión 1.0.0" /></a>
+	<a href="https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest"><img src="https://img.shields.io/badge/versi%C3%B3n-1.1.0-5B6EE1" alt="Versión 1.1.0" /></a>
 	<img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 y 11" />
 	<img src="https://img.shields.io/badge/Linux-con%20OpenDeck-FCC624" alt="Linux con OpenDeck" />
 	<img src="https://img.shields.io/badge/Stream%20Deck-7.1%2B-14181D" alt="Stream Deck 7.1 o superior" />
@@ -31,7 +31,8 @@ Controla la llamada de voz de [Yapfast](https://github.com/yapfast/yapfast) desd
 | Ensordecer | Te ensordece o te devuelve el sonido | Con sonido o ensordecido |
 | Mantener micrófono | Abre el micrófono mientras mantienes la tecla, o lo cierra | Abierto, hablando o silenciado |
 | Salir de la llamada | Sale de la llamada de voz | Si hay llamada o no |
-| Entrar en un canal de voz | Entra en el canal que elijas, cuando lo confirmas en Yapfast | Si estás en ese canal o falta confirmar |
+| Entrar en un canal de voz | Entra en el canal que elijas, cuando lo confirmas en Yapfast | Si estás en ese canal (borde verde), si hay gente en él (borde azul) o falta confirmar |
+| Miembro de la llamada | Silencia a una persona solo para ti, o vuelves a oírla | Su foto, su nombre y si la tienes silenciada |
 | Abrir Yapfast | Abre Yapfast o trae su ventana al frente | Icono |
 | Reproducir sonido | Reproduce un sonido del panel de sonidos para toda la llamada | Si se puede reproducir ahora |
 
@@ -61,7 +62,7 @@ Son dos plugins que se hablan entre ellos: uno para el Stream Deck y otro para Y
 2. Haz doble clic en el `.streamDeckPlugin` y confirma la instalación. En OpenDeck, ábrelo desde **Plugins** e instala desde archivo.
 3. Descomprime `yapfast-plugin.zip` en una carpeta y sigue el [apartado 1](#1-plugin-de-yapfast-en-todos-los-casos) eligiendo el `plugin.js` de esa carpeta.
 
-No hace falta Node.js para compilar. Para actualizar, repite lo mismo con la versión nueva.
+No hace falta Node.js para compilar. Para actualizar, repite lo mismo con la versión nueva y descomprime el zip en la misma carpeta: Yapfast solo actualiza un plugin desde la carpeta de la que lo instaló. Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 ### Con el instalador, desde el código
 
@@ -82,7 +83,7 @@ Para actualizar, repite lo mismo. Si prefieres hacerlo todo a mano, sigue estos 
 
 El permiso para escuchar es de los que Yapfast llama *powerful*. Aquí solo abre el puerto 28765 de tu propio equipo, y Yapfast rechaza todo lo que no lleve el token.
 
-Si actualizas desde la 0.9.0 o anterior, instala también esta parte otra vez: pide permisos nuevos para ver tus canales, reproducir sonidos y tener un atajo de teclado.
+Si actualizas desde la 1.0.0 o anterior, instala también esta parte otra vez, desde la misma carpeta: pide permisos nuevos para mostrar las fotos de la gente de tu llamada, entre ellos leer tus mensajes y buscar en ellos. Si Yapfast dice `another plugin already uses...`, desinstala antes el plugin, sin borrar sus datos.
 
 ### 2a. Windows con Elgato Stream Deck
 
@@ -157,6 +158,8 @@ Yapfast no deja que un plugin entre en un canal si no acabas de hacer algo en Ya
 
 Si ya estás en otra llamada, Yapfast te pregunta si quieres cambiar.
 
+La tecla tiene el borde azul cuando hay alguien en el canal, aunque tú no estés en ninguna llamada, y verde cuando estás tú en él.
+
 ### Reproducir un sonido
 
 Los seis sonidos de Discord ya están en **Sonido**. Yapfast no da a los plugins la lista de los de un servidor, así que esos los añades tú: elige **Añadir un sonido de un servidor...** al final de la lista, pega el ID o la dirección de su archivo, ponle nombre y servidor y pulsa **Añadir a la lista**. Solo hay que hacerlo una vez, vale para todas las teclas.
@@ -164,6 +167,18 @@ Los seis sonidos de Discord ya están en **Sonido**. Yapfast no da a los plugins
 La tecla muestra el nombre del sonido. **Escuchar** lo reproduce solo en tu equipo, descargándolo de Discord, y dice cuánto dura.
 
 Solo suenan los que el panel de sonidos te ofrece en esa llamada: los de Discord, los del servidor y, con Nitro, los de tus otros servidores. No suenan si estás ensordecido o silenciado por el servidor. Si Yapfast rechaza un sonido, la tecla muestra el aviso y el motivo queda en el registro.
+
+### Silenciar a alguien solo para ti
+
+1. Pon tantas teclas **Miembro de la llamada** como personas quieras ver. No hay nada que elegir.
+2. Al entrar en una llamada, cada tecla coge a una persona y muestra su foto y su nombre. Tú no sales. Quien ya tiene tecla la conserva hasta que se va, y las que sobran quedan en gris.
+3. Pulsa una para dejar de oír a esa persona, y otra vez para volver a oírla con el volumen que tenía. Los demás la siguen oyendo y no se entera nadie.
+
+- Yapfast solo da a los plugins las fotos de tus amigos y de los miembros de la sala que tengas abierta. Para los demás, el plugin busca un mensaje suyo en el servidor de la llamada y saca de ahí su foto, sin usar ni guardar el texto. Va de uno en uno, unos 10 segundos por persona, y la foto queda guardada para otras veces. Si alguien nunca ha escrito en ese servidor, abre un canal de texto en el que salga en la lista de miembros.
+- Yapfast no deja a los plugins usar el silencio de su menú, así que la tecla pone el volumen de esa persona a 0. Dura hasta que cierras Yapfast.
+- Si la has silenciado desde el menú de Yapfast, la tecla lo muestra, pero al pulsarla sale el aviso: eso solo se quita en el menú.
+- Un cambio de volumen hecho en la ventana de Yapfast tarda hasta 10 segundos en verse en la tecla.
+- Si sale `Versión errónea` solo en estas teclas, instala otra vez el [plugin de Yapfast](#1-plugin-de-yapfast-en-todos-los-casos).
 
 ### Cambiar el puerto
 
@@ -179,7 +194,7 @@ Yapfast fija el puerto en el manifest del plugin. Si el 28765 está ocupado, Yap
 - **Mantener micrófono** silencia y activa, porque Yapfast no ofrece su pulsar para hablar a los plugins. Úsalo con el modo de entrada por voz. Yapfast hace sonar su aviso de silencio cada vez.
 - Activar el micrófono también te quita el ensordecido, igual que el botón de Yapfast.
 - Si un moderador te silencia en el servidor, la tecla sale silenciada y no puedes cambiarlo.
-- **Mantener micrófono** no está disponible en multiacciones.
+- **Mantener micrófono** y **Miembro de la llamada** no están disponibles en multiacciones.
 
 ### Diferencias entre los dos programas
 
@@ -197,7 +212,7 @@ Los tests arrancan el plugin compilado con un anfitrión simulado que sigue los 
 ## 📜 Licencia
 
 - `yapfast-plugin/`: [GPL-3.0-or-later](yapfast-plugin/LICENSE), porque incluye el kit de desarrollo de Yapfast, que tiene esa licencia.
-- El resto: [MIT](LICENSE). Incluye [sdpi-components](https://sdpi-components.dev), de Corsair Memory Inc. y colaboradores.
+- El resto: [MIT](LICENSE). Incluye [sdpi-components](https://sdpi-components.dev), de Corsair Memory Inc. y colaboradores. Las licencias de las librerías van dentro del plugin, en `bin/THIRD-PARTY-NOTICES.txt`.
 
 Proyecto independiente, sin relación con Discord, Elgato, OpenDeck ni los autores de Yapfast.
 

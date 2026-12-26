@@ -4,6 +4,7 @@ import type { ActionServices } from "./actions/bridge-action";
 import { HoldMicrophoneAction } from "./actions/hold-microphone-action";
 import { JoinChannelAction } from "./actions/join-channel-action";
 import { OpenAppAction } from "./actions/open-app-action";
+import { PersonAction } from "./actions/person-action";
 import { PlaySoundAction } from "./actions/play-sound-action";
 import { LeaveCallAction, ToggleDeafenAction, ToggleMuteAction } from "./actions/press-actions";
 import { BridgeClient } from "./bridge/bridge-client";
@@ -48,6 +49,7 @@ streamDeck.actions.registerAction(new HoldMicrophoneAction(services));
 streamDeck.actions.registerAction(new LeaveCallAction(services));
 streamDeck.actions.registerAction(new JoinChannelAction(services));
 streamDeck.actions.registerAction(new PlaySoundAction(services));
+streamDeck.actions.registerAction(new PersonAction(services));
 streamDeck.actions.registerAction(new OpenAppAction(services));
 
 streamDeck.system.onApplicationDidLaunch(() => monitor.setAppRunning(true));

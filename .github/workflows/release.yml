@@ -1,9 +1,13 @@
-# Al subir una etiqueta X.Y.Z (o vX.Y.Z) compila el plugin, pasa los tests y publica en una release
-# el .streamDeckPlugin y el plugin de Yapfast, para instalarlos sin Node.js ni compilar.
+# Cada push a main compila el plugin y pasa los tests. Al subir una etiqueta vX.Y.Z, además de eso,
+# comprueba las versiones y deja en una release en borrador el
+# .streamDeckPlugin y el plugin de Yapfast, para instalarlos sin Node.js ni compilar. La descripción
+# sale de CHANGELOG.md. Publicarla se hace a mano, después de revisarla.
 name: Release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v[0-9]*"
       - "[0-9]*"
@@ -25,6 +29,7 @@ jobs:
           cache: npm
 
       - name: Comprobar que la etiqueta coincide con las versiones
+        if: github.ref_type == 'tag'
         shell: pwsh
         run: |
           $expected = "${{ github.ref_name }}".TrimStart("v")
@@ -51,20 +56,33 @@ jobs:
       - run: npm run validate
       - run: npm run pack
 
-      # Yapfast lee el manifest y el icono que están junto al plugin.js, así que van juntos en el zip.
+      # Yapfast lee el manifest y el icono que están junto al plugin.js, así que van juntos en el zip,
+      # con su licencia, que no es la del resto del proyecto.
       - name: Empaquetar el plugin de Yapfast
         shell: pwsh
         run: >
           Compress-Archive -DestinationPath dist/yapfast-plugin.zip
-          -Path yapfast-plugin/plugin.js, yapfast-plugin/yapfast-plugin.json, yapfast-plugin/icon.webp
+          -Path yapfast-plugin/plugin.js, yapfast-plugin/yapfast-plugin.json, yapfast-plugin/icon.webp, yapfast-plugin/LICENSE
 
-      - name: Publicar la release
+      - name: Calcular los hashes
+        shell: pwsh
+        run: |
+          $lines = Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
+            "$((Get-FileHash $_ -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          }
+          [IO.File]::WriteAllText("$PWD/dist/SHA256SUMS", ($lines -join "`n") + "`n")
+
+      - name: Crear la release en borrador
+        if: github.ref_type == 'tag'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "${{ github.ref_name }}"
-          "dist/com.franciscofdez05.yapfast-utility-streamdesk.streamDeckPlugin"
-          "dist/yapfast-plugin.zip"
-          --title "${{ github.ref_name }}"
-          --generate-notes
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          node scripts/release-notes.mjs $version notes.md
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          gh release create "${{ github.ref_name }}" `
+            "dist/com.franciscofdez05.yapfast-utility-streamdesk.streamDeckPlugin" `
+            "dist/yapfast-plugin.zip" `
+            "dist/SHA256SUMS" `
+            --verify-tag --draft --title "Yapfast-utility-streamdesk $version" --notes-file notes.md

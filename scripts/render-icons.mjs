@@ -9,7 +9,7 @@ const projectDirectory = path.join(path.dirname(fileURLToPath(import.meta.url)),
 const imagesDirectory = path.join(projectDirectory, "com.franciscofdez05.yapfast-utility-streamdesk.sdPlugin", "imgs");
 const assetsDirectory = path.join(projectDirectory, "assets");
 
-const palette = { white: "#f2f3f5", red: "#f2545b", green: "#3ecf7a", grey: "#80848e", amber: "#f0b232", background: "#1e1f26", accent: "#5b6ee1" };
+const palette = { white: "#f2f3f5", red: "#f2545b", green: "#3ecf7a", grey: "#80848e", amber: "#f0b232", blue: "#3b9dff", background: "#1e1f26", accent: "#5b6ee1" };
 
 // Shapes on a 24 x 24 grid. `color` fills or strokes them.
 const shapes = {
@@ -22,6 +22,7 @@ const shapes = {
 		`<path d="M3 9.5v5h3.5L11 18.5v-13L6.5 9.5z" fill="${color}" stroke="${color}" stroke-width="1.5" stroke-linejoin="round"/><path d="M14.5 9a4.2 4.2 0 0 1 0 6M17.5 6a8.4 8.4 0 0 1 0 12" ${stroke(color)}/>`,
 	effect: (color) =>
 		`<path d="M9 17.5V5.5l10-2v12" ${stroke(color)}/><circle cx="6.5" cy="17.5" r="3" fill="${color}"/><circle cx="16.5" cy="15.5" r="3" fill="${color}"/>`,
+	person: (color) => `<circle cx="12" cy="8" r="4.5" fill="${color}"/><path d="M3.5 20.5a8.5 6.5 0 0 1 17 0z" fill="${color}"/>`,
 	open: (color) => `<path d="M11 4.5H6A1.5 1.5 0 0 0 4.5 6v12A1.5 1.5 0 0 0 6 19.5h12a1.5 1.5 0 0 0 1.5-1.5v-5M15 4.5h4.5V9M19 5 10 14" ${stroke(color)}/>`,
 	warning: (color) => `<path d="M12 4 21.5 20H2.5z" ${stroke(color)}/><path d="M12 10v4.5" ${stroke(color)}/><circle cx="12" cy="17.2" r="1.2" fill="${color}"/>`,
 	slash: (color) => `<path d="M4 3.5 20 20.5" stroke="${palette.background}" stroke-width="5" stroke-linecap="round"/><path d="M4 3.5 20 20.5" ${stroke(color)}/>`,
@@ -70,9 +71,13 @@ const keys = {
 	// These keep room for a title, as only the user can say which channel or sound a key is.
 	channel: keySvg(shapes.channel(palette.white), { hasTitle: true }),
 	"channel-joined": keySvg(shapes.channel(palette.green), { hasTitle: true, ring: palette.green }),
+	"channel-occupied": keySvg(shapes.channel(palette.white), { hasTitle: true, ring: palette.blue }),
 	"channel-idle": keySvg(shapes.channel(palette.grey), { hasTitle: true }),
 	effect: keySvg(shapes.effect(palette.white), { hasTitle: true }),
 	"effect-idle": keySvg(shapes.effect(palette.grey), { hasTitle: true }),
+	person: keySvg(shapes.person(palette.white), { hasTitle: true }),
+	"person-muted": keySvg(shapes.person(palette.red) + shapes.slash(palette.red), { hasTitle: true }),
+	"person-idle": keySvg(shapes.person(palette.grey), { hasTitle: true }),
 	open: keySvg(shapes.open(palette.white)),
 	offline: keySvg([6, 12, 18].map((x) => `<circle cx="${x}" cy="12" r="1.8" fill="${palette.grey}"/>`).join("")),
 	warning: keySvg(shapes.warning(palette.amber), { hasTitle: true }),
@@ -86,6 +91,7 @@ const actions = {
 	leave: glyphSvg(shapes.call("#ffffff")),
 	join: glyphSvg(shapes.channel("#ffffff")),
 	sound: glyphSvg(shapes.effect("#ffffff")),
+	person: glyphSvg(shapes.person("#ffffff")),
 	open: glyphSvg(shapes.open("#ffffff")),
 };
 

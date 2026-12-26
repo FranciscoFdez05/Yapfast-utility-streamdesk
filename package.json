@@ -1,6 +1,6 @@
 {
   "name": "yapfast-utility-streamdesk",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Stream Deck and OpenDeck plugin that controls Yapfast",
   "license": "MIT",

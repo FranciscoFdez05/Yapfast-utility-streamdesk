@@ -118,6 +118,21 @@ describe.each(Object.keys(hosts) as (keyof typeof hosts)[])("the built plugin un
 		expect(host.printed).toBe("");
 	});
 
+	it("marks the channels with people in, unless it is the one you are in", async () => {
+		const { call, host, yapfast, shows } = await startAll(name);
+		host.key("willAppear", "join", { room: "discord:1:3" });
+		await shows("join", "channel", "Music");
+		await vi.waitFor(() => expect(yapfast.heard.at(-1)).toContain("rooms=discord:1:3"));
+		call.change({ occupied: ["discord:1:3"] });
+		await shows("join", "channel-occupied", "Music");
+		call.change({ room: "discord:1:3" });
+		await shows("join", "channel-joined", "Music");
+		call.change({ inCall: false, room: null });
+		await shows("join", "channel-occupied", "Music");
+		call.change({ occupied: [] });
+		await shows("join", "channel", "Music");
+	});
+
 	it("lists the channels in the property inspector, with the chosen one always there", async () => {
 		const { host, shows } = await startAll(name);
 		const settings = { room: "discord:8:9" };
@@ -165,6 +180,48 @@ describe.each(Object.keys(hosts) as (keyof typeof hosts)[])("the built plugin un
 		await vi.waitFor(() => expect(commands()).toEqual(["POST /v1/sound/play?sound=1106714396018884649"]));
 		call.change({ inCall: false });
 		await shows("sound", "effect-idle", "No call");
+	});
+
+	it("gives each key someone in the call, who keeps it, and silences them", async () => {
+		const { host, call, commands, shows } = await startAll(name);
+		const appear = (context: string, column: number) =>
+			host.send({
+				event: "willAppear",
+				action: "com.franciscofdez05.yapfast-utility-streamdesk.person",
+				context,
+				device: "device",
+				payload: { settings: {}, coordinates: { row: 0, column }, controller: "Keypad", state: 0, isInMultiAction: false },
+			});
+		appear("first", 0);
+		await shows("first", "warning", "Wrong\nversion");
+		const [ada, bob, eve] = ["Ada", "Bob", "Eve"].map((person, index) => ({ id: String(7 + index), name: person, silenced: false }));
+		call.setPeople([ada, bob]);
+		appear("second", 1);
+		appear("third", 2);
+		await shows("first", "person", "Ada");
+		await shows("second", "person", "Bob");
+		await shows("third", "person-idle");
+
+		host.send({ event: "keyDown", action: "com.franciscofdez05.yapfast-utility-streamdesk.person", context: "second", device: "device", payload: { settings: {}, coordinates: { row: 0, column: 1 }, controller: "Keypad", state: 0, isInMultiAction: false } });
+		await shows("second", "person-muted", "Bob");
+		expect(commands()).toEqual(["POST /v1/person/toggle?person=8"]);
+
+		call.setPeople([eve, { ...bob, silenced: true }]);
+		await shows("first", "person", "Eve");
+		await shows("second", "person-muted", "Bob");
+		const pictureOf = (key: string) => {
+			const [type, data] = String(host.sentTo(key, "setImage").at(-1)?.image).split(";base64,");
+			return type === "data:image/svg+xml" ? Buffer.from(data, "base64").toString() : "";
+		};
+		call.setPeople([{ ...eve, avatar: "https://cdn.discordapp.com/avatars/9/a.png" }, { ...bob, silenced: true }]);
+		await vi.waitFor(() => expect(pictureOf("first")).toContain('xlink:href="data:image/png;base64,iVBORw0KGgoAAAA="'));
+		expect(pictureOf("first")).not.toContain("#f2545b");
+		call.setPeople([{ ...eve, silenced: true, avatar: "https://cdn.discordapp.com/avatars/9/a.png" }, { ...bob, silenced: true }]);
+		await vi.waitFor(() => expect(pictureOf("first")).toContain("#f2545b"));
+
+		call.change({ inCall: false, people: [] });
+		await shows("second", "person-idle", "No call");
+		expect(host.printed).toBe("");
 	});
 
 	it("opens the app with no token and no connection, and alerts when it can't", async () => {

@@ -22,7 +22,7 @@ export class HoldMicrophoneAction extends BridgeAction<HoldSettings> {
 	}
 
 	override async onKeyDown(ev: KeyDownEvent<HoldSettings>): Promise<void> {
-		if (ev.payload.settings.mode === "mute") {
+		if ((ev.payload.settings as HoldSettings | null)?.mode === "mute") {
 			// Opening the microphone is only right if it is known to have been open, and this key closed it.
 			const wasOpen = this.services.monitor.snapshot.call?.muted === false;
 			const press = this.runFor(ev.action, "muteOn");

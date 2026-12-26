@@ -83,6 +83,7 @@ describe("the settings of a key", () => {
 		[{ room: "discord:1:2", link: "https://example.com/channels/3/4" }, undefined],
 		[{ link: "https://discord.com/channels/@me/4" }, undefined],
 		[{}, undefined],
+		[null, undefined],
 	])("read the channel in %j", (settings, room) => {
 		expect(parseRoom(settings)).toBe(room);
 	});
@@ -93,6 +94,7 @@ describe("the settings of a key", () => {
 		[{ sound: "custom", soundId: "airhorn" }, undefined],
 		[{ sound: "custom" }, undefined],
 		[{}, undefined],
+		[null, undefined],
 	])("read the sound in %j", (settings, sound) => {
 		expect(parseSound(settings)).toBe(sound);
 	});

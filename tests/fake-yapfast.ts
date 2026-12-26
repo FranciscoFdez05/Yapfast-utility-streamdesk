@@ -63,6 +63,10 @@ export class FakeCall {
 	private body = stateBody("1-0");
 	private changes = 0;
 	private held: Incoming[] = [];
+	private people: { id: string; name: string; silenced: boolean; avatar?: string | null }[] = [
+		{ id: "7", name: "Ada", silenced: false },
+		{ id: "8", name: "Bob", silenced: false },
+	];
 	/** A plugin from before 1.0.0, with no channels. */
 	isOutdated = false;
 	rooms = [
@@ -73,9 +77,11 @@ export class FakeCall {
 
 	readonly handle = (incoming: Incoming): void => {
 		if (incoming.method === "GET") {
-			if (incoming.path === "/v1/rooms") {
+			if (incoming.path.startsWith("/v1/person/avatar")) {
+				incoming.respond(200, { picture: "iVBORw0KGgoAAAA=" });
+			} else if (incoming.path === "/v1/rooms") {
 				incoming.respond(this.isOutdated ? 404 : 200, { rooms: this.rooms });
-			} else if (incoming.path === `/v1/state?since=${String(this.body.revision)}`) {
+			} else if (new URLSearchParams(incoming.path.split("?")[1]).get("since") === this.body.revision) {
 				this.held.push(incoming);
 			} else {
 				incoming.respond(200, this.body);
@@ -93,6 +99,11 @@ export class FakeCall {
 			return;
 		}
 		incoming.respond(200, { ok: true });
+		if (path === "/v1/person/toggle") {
+			const id = new URLSearchParams(query).get("person");
+			this.setPeople(this.people.map((person) => (person.id === id ? { ...person, silenced: !person.silenced } : person)));
+			return;
+		}
 		const changesByPath: Record<string, Record<string, unknown>> = {
 			"/v1/mute/toggle": { muted: !this.body.muted },
 			"/v1/mute/on": { muted: true },
@@ -102,6 +113,11 @@ export class FakeCall {
 		};
 		this.change(changesByPath[incoming.path] ?? {});
 	};
+
+	setPeople(people: FakeCall["people"]): void {
+		this.people = people;
+		this.change({ people });
+	}
 
 	change(changes: Record<string, unknown>): void {
 		this.changes++;

@@ -17,7 +17,7 @@ export class OpenAppAction extends BridgeAction<OpenSettings> {
 
 	override async onKeyDown(ev: KeyDownEvent<OpenSettings>): Promise<void> {
 		try {
-			await launchApp(await locateYapfast(ev.payload.settings.appPath));
+			await launchApp(await locateYapfast((ev.payload.settings as OpenSettings | null)?.appPath));
 		} catch (error) {
 			this.services.reportError(error);
 			await ev.action.showAlert();

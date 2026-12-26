@@ -1,6 +1,6 @@
 {
 	"Name": "Yapfast Utility Streamdesk",
-	"Description": "Silenciar, ensordecer, pulsar para hablar, entrar en canales de voz, reproducir sonidos y salir de la llamada en Yapfast, con teclas que muestran el estado real.",
+	"Description": "Silenciar, ensordecer, pulsar para hablar, entrar en canales de voz, reproducir sonidos, silenciar a alguien solo para ti y salir de la llamada en Yapfast, con teclas que muestran el estado real.",
 	"Category": "Yapfast Utility Streamdesk",
 	"com.franciscofdez05.yapfast-utility-streamdesk.mute": {
 		"Name": "Silenciar micrófono",
@@ -25,6 +25,10 @@
 	"com.franciscofdez05.yapfast-utility-streamdesk.sound": {
 		"Name": "Reproducir sonido",
 		"Tooltip": "Reproduce un sonido del panel de sonidos para toda la llamada."
+	},
+	"com.franciscofdez05.yapfast-utility-streamdesk.person": {
+		"Name": "Miembro de la llamada",
+		"Tooltip": "Muestra a alguien de tu llamada, uno por tecla, y lo silencia solo para ti."
 	},
 	"com.franciscofdez05.yapfast-utility-streamdesk.open": {
 		"Name": "Abrir Yapfast",

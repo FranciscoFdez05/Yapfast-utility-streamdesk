@@ -38,6 +38,21 @@ describe("BridgeMonitor", () => {
 		await vi.waitFor(() => expect(yapfast.heard).toEqual(["GET /v1/state", "GET /v1/state?since=1-0", "GET /v1/state?since=1-1"]));
 	});
 
+	it("asks about new channels at once, together, and stays connected", async () => {
+		const { yapfast } = await start();
+		const monitor = watch(yapfast.port, yapfast.token);
+		const statuses: string[] = [];
+		monitor.onChange(({ status }) => statuses.push(status));
+		await vi.waitFor(() => expect(yapfast.heard).toHaveLength(2));
+		monitor.watchRooms(["discord:1:3"]);
+		monitor.watchRooms(["discord:1:3", "discord:1:2"]);
+		await vi.waitFor(() => expect(yapfast.heard.slice(2)).toEqual(["GET /v1/state?since=1-0&rooms=discord:1:2,discord:1:3"]));
+		monitor.watchRooms(["discord:1:2"]);
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		expect(yapfast.heard).toHaveLength(3);
+		expect(new Set(statuses)).toEqual(new Set(["connected"]));
+	});
+
 	it("reconnects by itself when Yapfast comes back, and says why it was away", async () => {
 		const first = await start();
 		const { port, token } = first.yapfast;
@@ -70,7 +85,7 @@ describe("BridgeMonitor", () => {
 				await new Promise((resolve) => setTimeout(resolve, command === "muteOff" ? 30 : 0));
 				order.push(command);
 			},
-			listRooms: async () => [],
+			listRooms: async () => [], readAvatar: async () => "",
 		};
 		const monitor = new BridgeMonitor(() => connection);
 		monitor.configure({ port: 1, token: "t" });

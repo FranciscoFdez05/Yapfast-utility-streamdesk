@@ -9,7 +9,7 @@
 <h1 align="center">Yapfast-utility-streamdesk</h1>
 
 <p align="center">
-	<a href="https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest"><img src="https://img.shields.io/badge/version-1.0.0-5B6EE1" alt="Version 1.0.0" /></a>
+	<a href="https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest"><img src="https://img.shields.io/badge/version-1.1.0-5B6EE1" alt="Version 1.1.0" /></a>
 	<img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 and 11" />
 	<img src="https://img.shields.io/badge/Linux-with%20OpenDeck-FCC624" alt="Linux with OpenDeck" />
 	<img src="https://img.shields.io/badge/Stream%20Deck-7.1%2B-14181D" alt="Stream Deck 7.1 or later" />
@@ -31,7 +31,8 @@ Control your [Yapfast](https://github.com/yapfast/yapfast) voice call from a Str
 | Toggle deafen | Deafens or undeafens you | Sound on or deafened |
 | Hold microphone | Opens the microphone while you hold the key, or closes it | Open, speaking or muted |
 | Leave call | Leaves the voice call | Whether there is a call |
-| Join voice channel | Joins the channel you choose, once you confirm it in Yapfast | Whether you are in it, or have to confirm |
+| Join voice channel | Joins the channel you choose, once you confirm it in Yapfast | Whether you are in it (green border), someone is in it (blue border), or you have to confirm |
+| Call member | Mutes someone for you alone, or lets you hear them again | Their picture, their name and whether you have muted them |
 | Open Yapfast | Opens Yapfast or brings its window to the front | An icon |
 | Play sound | Plays a soundboard sound for everyone in the call | Whether it can play now |
 
@@ -61,7 +62,7 @@ It is two plugins that talk to each other: one for the Stream Deck and one for Y
 2. Double-click the `.streamDeckPlugin` and confirm. In OpenDeck, open **Plugins** and install it from file.
 3. Unzip `yapfast-plugin.zip` into a folder and follow [section 1](#1-yapfast-plugin-always), picking the `plugin.js` in that folder.
 
-No Node.js is needed to build anything. To update, do the same with the new release.
+No Node.js is needed to build anything. To update, do the same with the new release and unzip into the same folder: Yapfast only updates a plugin from the folder it was installed from. [CHANGELOG.md](CHANGELOG.md) lists what changed in each release, in Spanish.
 
 ### With the installer, from source
 
@@ -82,7 +83,7 @@ To update, do the same again. To do everything by hand, follow these sections.
 
 Listening is one of the permissions Yapfast calls *powerful*. Here it only opens port 28765 on your own computer, and Yapfast turns away anything without the token.
 
-If you are updating from 0.9.0 or earlier, install this part again too: it asks for new permissions to see your channels, play sounds and have a keyboard shortcut.
+If you are updating from 1.0.0 or earlier, install this part again too, from the same folder: it asks for new permissions to show the pictures of the people in your call, reading and searching your messages among them. If Yapfast says `another plugin already uses...`, uninstall the plugin first, keeping its data.
 
 ### 2a. Windows with Elgato Stream Deck
 
@@ -157,6 +158,8 @@ Yapfast doesn't let a plugin join a channel unless you have just done something 
 
 If you are already in another call, Yapfast asks whether to switch.
 
+The key has a blue border when someone is in the channel, even if you are in no call, and a green one when you are in it.
+
 ### Playing a sound
 
 Discord's own six sounds are already in **Sound**. Yapfast doesn't give plugins the list of a server's, so you add those: choose **Add a server's sound...** at the end of the list, paste the ID or the address of its file, give it a name and a server, and press **Add to the list**. Once is enough, every key shares it.
@@ -164,6 +167,18 @@ Discord's own six sounds are already in **Sound**. Yapfast doesn't give plugins 
 The key shows the sound's name. **Listen** plays it on your computer only, downloading it from Discord, and says how long it is.
 
 Only the sounds the soundboard offers you in that call play: Discord's, the server's and, with Nitro, those of your other servers. None play while you are deafened or muted by the server. When Yapfast refuses a sound, the key shows the alert and the reason goes to the log.
+
+### Muting someone for you alone
+
+1. Place as many **Call member** keys as people you want to see. There is nothing to choose.
+2. When you join a call, each key takes one person and shows their picture and name. You aren't among them. Whoever has a key keeps it until they leave, and spare keys stay grey.
+3. Press one to stop hearing that person, and again to hear them at the volume they had. Everyone else still hears them, and nobody is told.
+
+- Yapfast only gives plugins the pictures of your friends and of the members of the conversation you have open. For anyone else, the plugin searches the call's server for a message of theirs and takes the picture from its author, without using or storing the text. It goes one by one, about 10 seconds per person, and the picture is remembered from then on. If someone has never written in that server, open a text channel that lists them as a member.
+- Yapfast doesn't let plugins use the mute in its own menu, so the key sets that person's volume to 0. It lasts until Yapfast closes.
+- If you muted them from Yapfast's menu, the key shows it, but pressing it shows the alert: only the menu can undo that.
+- A volume changed in Yapfast's window takes up to 10 seconds to show on the key.
+- If only these keys say `Wrong version`, install the [Yapfast plugin](#1-yapfast-plugin-always) again.
 
 ### Changing the port
 
@@ -179,7 +194,7 @@ Yapfast takes the port from the plugin's manifest. If 28765 is busy, Yapfast say
 - **Hold microphone** mutes and unmutes, because Yapfast doesn't offer its push to talk to plugins. Use it with voice activity as the input mode. Yapfast plays its mute sound each time.
 - Unmuting also undeafens you, as Yapfast's own button does.
 - If a moderator mutes you on the server, the key shows muted and you can't change it.
-- **Hold microphone** isn't available in multi actions.
+- **Hold microphone** and **Call member** aren't available in multi actions.
 
 ### Differences between the two programs
 
@@ -197,7 +212,7 @@ The tests start the built plugin under a simulated host that follows Elgato's an
 ## 📜 License
 
 - `yapfast-plugin/`: [GPL-3.0-or-later](yapfast-plugin/LICENSE), because it includes Yapfast's development kit, which has that license.
-- Everything else: [MIT](LICENSE). It includes [sdpi-components](https://sdpi-components.dev), by Corsair Memory Inc. and contributors.
+- Everything else: [MIT](LICENSE). It includes [sdpi-components](https://sdpi-components.dev), by Corsair Memory Inc. and contributors. The licenses of the libraries go inside the plugin, in `bin/THIRD-PARTY-NOTICES.txt`.
 
 An independent project, not related to Discord, Elgato, OpenDeck or Yapfast's authors.
 

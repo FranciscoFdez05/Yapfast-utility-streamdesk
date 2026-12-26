@@ -12,10 +12,11 @@ export type SoundSettings = {
 
 /**
  * Finds the voice channel of a key.
- * @param settings Settings of the key.
+ * @param settings Settings of the key, which a damaged profile may have as `null`.
  * @returns Yapfast's id for the channel, or `undefined` when there is none or the link isn't a server channel's.
  */
-export function parseRoom({ room, link }: JoinSettings): string | undefined {
+export function parseRoom(settings: JoinSettings | null): string | undefined {
+	const { room, link } = settings ?? {};
 	const typed = String(link ?? "").trim();
 	if (typed === "") {
 		return room || undefined;
@@ -26,10 +27,11 @@ export function parseRoom({ room, link }: JoinSettings): string | undefined {
 
 /**
  * Finds the soundboard sound of a key.
- * @param settings Settings of the key.
+ * @param settings Settings of the key, which a damaged profile may have as `null`.
  * @returns The sound's id, or `undefined` when there is none.
  */
-export function parseSound({ sound, soundId }: SoundSettings): string | undefined {
+export function parseSound(settings: SoundSettings | null): string | undefined {
+	const { sound, soundId } = settings ?? {};
 	return parseSoundId(sound === "custom" ? soundId : sound);
 }
 

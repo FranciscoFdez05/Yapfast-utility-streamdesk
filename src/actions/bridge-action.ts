@@ -34,11 +34,11 @@ export abstract class BridgeAction<T extends JsonObject = JsonObject> extends Si
 
 	/**
 	 * @param services Shared services.
-	 * @param describe Decides how a key looks, from its settings and the state.
+	 * @param describe Decides how a key looks, from its settings, the state and its id.
 	 */
 	constructor(
 		protected readonly services: ActionServices,
-		private readonly describe: (snapshot: BridgeSnapshot, settings: T) => KeyView,
+		private readonly describe: (snapshot: BridgeSnapshot, settings: T, keyId: string) => KeyView,
 	) {
 		super();
 		services.monitor.onChange(() => this.redraw());
@@ -98,15 +98,16 @@ export abstract class BridgeAction<T extends JsonObject = JsonObject> extends Si
 	}
 
 	private async draw(action: KeyAction<T>): Promise<void> {
-		const view = this.describe(this.services.monitor.snapshot, this.keySettings.get(action.id) ?? ({} as T));
+		const view = this.describe(this.services.monitor.snapshot, this.keySettings.get(action.id) ?? ({} as T), action.id);
 		const title = view.titleKey ? this.services.translate(view.titleKey) : view.name && wrapTitle(view.name);
-		const signature = `${view.image}|${title ?? ""}`;
+		const image = view.picture ?? this.services.images[view.image];
+		const signature = `${view.picture ?? view.image}|${title ?? ""}`;
 		if (this.drawnViews.get(action.id) === signature) {
 			return;
 		}
 		this.drawnViews.set(action.id, signature);
 		await Promise.all([
-			action.setImage(this.services.images[view.image]),
+			action.setImage(image),
 			// Without a title of ours, the user's own shows again.
 			action.setTitle(title),
 		]);

@@ -1,6 +1,16 @@
 import { supportedProtocol } from "../config";
 
-/** The account's own part of the call, as the Yapfast plugin reports it. */
+/** Someone else in the call. */
+export type CallPerson = {
+	id: string;
+	name: string;
+	/** Whether this account has silenced them for itself. */
+	silenced: boolean;
+	/** Address of their avatar, which tells one picture from the next, when Yapfast knows it. */
+	avatar?: string | null;
+};
+
+/** The call, as the Yapfast plugin reports it. */
 export type CallState = {
 	revision: string;
 	inCall: boolean;
@@ -12,6 +22,10 @@ export type CallState = {
 	deafened: boolean;
 	serverMuted: boolean;
 	speaking: boolean;
+	/** Everyone else in the call. An older Yapfast plugin doesn't say. */
+	people?: CallPerson[];
+	/** The watched voice channels with someone in. An older Yapfast plugin doesn't say. */
+	occupied?: string[];
 };
 
 /** What a key can ask for, and the route that does it. */
@@ -23,8 +37,8 @@ export const commandPaths = {
 	leaveCall: "/v1/call/leave",
 } as const;
 
-/** A command with nothing to add, or one about a channel or a sound. */
-export type BridgeCommand = keyof typeof commandPaths | { joinRoom: string } | { playSound: string };
+/** A command with nothing to add, or one about a channel, a sound or a person. */
+export type BridgeCommand = keyof typeof commandPaths | { joinRoom: string } | { playSound: string } | { togglePerson: string };
 
 /** A voice channel the account may join. */
 export type VoiceRoom = {
@@ -42,9 +56,27 @@ export function pathOf(command: BridgeCommand): string {
 	if (typeof command === "string") {
 		return commandPaths[command];
 	}
-	return "joinRoom" in command
-		? `/v1/call/join?room=${encodeURIComponent(command.joinRoom)}`
-		: `/v1/sound/play?sound=${encodeURIComponent(command.playSound)}`;
+	if ("joinRoom" in command) {
+		return `/v1/call/join?room=${encodeURIComponent(command.joinRoom)}`;
+	}
+	return "playSound" in command
+		? `/v1/sound/play?sound=${encodeURIComponent(command.playSound)}`
+		: `/v1/person/toggle?person=${encodeURIComponent(command.togglePerson)}`;
+}
+
+/**
+ * Reads an avatar's answer.
+ * @param value Decoded body of the answer.
+ * @returns The picture as a data URI.
+ * @throws {BridgeError} `refused` when it isn't a PNG.
+ */
+export function parseAvatar(value: unknown): string {
+	const picture = (value as { picture?: unknown } | undefined)?.picture;
+	// Every PNG starts like this in base64. It goes inside an SVG, so nothing else may.
+	if (typeof picture !== "string" || !/^iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/.test(picture)) {
+		throw new BridgeError("refused", "the avatar isn't a PNG");
+	}
+	return `data:image/png;base64,${picture}`;
 }
 
 /** Why the bridge could not be used. */
@@ -87,7 +119,14 @@ export function parseCallState(value: unknown): CallState {
 		deafened: body.deafened === true,
 		serverMuted: body.serverMuted === true,
 		speaking: body.speaking === true,
+		people: Array.isArray(body.people) ? body.people.filter(isPerson) : undefined,
+		occupied: Array.isArray(body.occupied) ? body.occupied.filter((room) => typeof room === "string") : undefined,
 	};
+}
+
+function isPerson(value: unknown): value is CallPerson {
+	const person = value as Partial<CallPerson> | null | undefined;
+	return typeof person?.id === "string" && typeof person.name === "string" && typeof person.silenced === "boolean";
 }
 
 /**

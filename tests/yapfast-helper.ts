@@ -33,6 +33,21 @@ export class YapfastHelper {
 		{ id: "discord:1:5", name: "Staff", server: "1", kind: "voice", locked: true },
 		{ id: "discord:@me:7", name: "Ada", kind: "dm", dm: true },
 	];
+	/** Someone comes into a channel, or everyone leaves it, as Yapfast tells of it. */
+	setPeopleIn(id: string, people: string[]): void {
+		const room = this.rooms.find((listed) => listed.id === id)!;
+		const kind = people.length > 0 ? "voice_join" : "voice_leave";
+		room.voice = people.map((person) => ({ id: person, name: person, own: false }));
+		this.event(kind, { person: "7", room: id });
+	}
+
+	/** How each person sounds, by id, as Yapfast has them. */
+	readonly volumes: Record<string, { percent: number; muted: boolean }> = {};
+	/** Avatars Yapfast can tell of now, by person. */
+	readonly avatars: Record<string, string> = {};
+	/** The avatar each person's one message in the server comes with, by person. */
+	readonly authors: Record<string, string> = {};
+	readonly storage: Record<string, unknown> = {};
 	/** Whether the person has just done something in Yapfast for the plugin. */
 	private hasGesture = false;
 	clockMs = 1_767_225_600_000;
@@ -96,6 +111,10 @@ export class YapfastHelper {
 	}
 
 	private write(kind: number, message: Record<string, unknown>, id = this.nextFrame++): void {
+		// A late answer may come after `stop`. If the helper stops by itself, writing still fails.
+		if (this.process.killed) {
+			return;
+		}
 		const payload = Buffer.from(JSON.stringify(message));
 		const header = Buffer.alloc(headerBytes);
 		header.writeUInt32LE(payload.length, 0);
@@ -139,6 +158,31 @@ export class YapfastHelper {
 				return { ok: this.voice };
 			case "voice.set":
 				this.changeVoice(payload);
+				return { ok: true };
+			case "people.get": {
+				const avatar = this.avatars[payload.person as string];
+				return { ok: avatar ? { id: payload.person, name: "", own: false, bot: false, avatar } : null };
+			}
+			case "messages.search": {
+				// Discord answers it, later than the call can wait.
+				await new Promise((resolve) => setTimeout(resolve, 600));
+				const person = String(payload.query).replace("from:", "");
+				const hits = this.authors[person] ? [{ room: "discord:1:4", message: "d:1234567890123456789", author: person, body: "secret", at: 0 }] : [];
+				return { ok: { total: hits.length, hits, indexing: false } };
+			}
+			case "messages.history":
+				return { ok: Object.entries(this.authors).map(([id, avatar]) => ({ id: "d:1234567890123456789", author: { id, name: "", avatar }, body: "secret" })) };
+			case "media.get":
+				return { ok: { bytes: 11, bytes_base64: "iVBORw0KGgoAAAA=" } };
+			case "storage.get":
+				return { ok: this.storage[payload.key as string] ?? null };
+			case "storage.set":
+				this.storage[payload.key as string] = payload.value;
+				return { ok: true };
+			case "voice.person_volume":
+				return { ok: this.volumes[payload.person as string] ?? { percent: 100, muted: false } };
+			case "voice.set_person_volume":
+				this.volumes[payload.person as string] = { percent: payload.percent as number, muted: false };
 				return { ok: true };
 			case "voice.leave":
 				this.voice = null;
