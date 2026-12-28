@@ -13,19 +13,19 @@ Repite la parte común en cada combinación. Hace falta una llamada de voz de ve
 ### Windows con Elgato Stream Deck
 
 - [ ] El `.streamDeckPlugin` se instala con doble clic.
-- [ ] Aparecen las ocho acciones con su icono.
+- [ ] Aparecen las nueve acciones con su icono.
 
 ### Windows con OpenDeck
 
 - [ ] `node --version` responde con la 20.5.1 o superior.
 - [ ] El `.streamDeckPlugin` se instala desde **Plugins** y no sale ningún aviso.
-- [ ] Aparecen las ocho acciones con su icono.
+- [ ] Aparecen las nueve acciones con su icono.
 
 ### Linux con OpenDeck
 
 - [ ] `node --version` responde con la 20.5.1 o superior.
 - [ ] El `.streamDeckPlugin` se instala desde **Plugins** y no sale ningún aviso, sin Wine.
-- [ ] Aparecen las ocho acciones con su icono.
+- [ ] Aparecen las nueve acciones con su icono.
 - [ ] Con Yapfast abierto y su plugin apagado, la tecla dice `Plugin inactivo`, no `Yapfast cerrado`. Comprueba que el proceso se detecta con el nombre `yapfast`.
 
 ## Parte común
@@ -68,6 +68,13 @@ Repite la parte común en cada combinación. Hace falta una llamada de voz de ve
 - [ ] La foto de alguien que no es tu amigo sale sola en menos de un minuto, sin abrir ningún canal, si ha escrito en ese servidor.
 - [ ] Al pulsar una, dejas de oír a esa persona y los demás la siguen oyendo. Al pulsarla otra vez, vuelve con el volumen que tenía.
 - [ ] Cuando alguien entra o sale, los demás no cambian de tecla.
+- [ ] Cuando alguien se silencia o se ensordece, su tecla muestra el micrófono o los auriculares tachados, y se le quitan al volver.
+- [ ] Quien habla tiene el borde azul. Al desmarcar **Borde azul en quien habla**, desaparece de todas las teclas, y la opción sigue desmarcada al reiniciar.
+
+### Canal activo
+
+- [ ] La tecla muestra el nombre del canal en el que estás, cambia al cambiar de canal y dice `Sin llamada` al salir.
+- [ ] Al pulsarla, Yapfast pasa al frente.
 
 ### Abrir Yapfast
 

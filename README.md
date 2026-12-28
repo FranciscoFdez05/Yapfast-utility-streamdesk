@@ -9,7 +9,7 @@
 <h1 align="center">Yapfast-utility-streamdesk</h1>
 
 <p align="center">
-	<a href="https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest"><img src="https://img.shields.io/badge/versi%C3%B3n-1.1.0-5B6EE1" alt="Versión 1.1.0" /></a>
+	<a href="https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest"><img src="https://img.shields.io/badge/versi%C3%B3n-1.2.0-5B6EE1" alt="Versión 1.2.0" /></a>
 	<img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 y 11" />
 	<img src="https://img.shields.io/badge/Linux-con%20OpenDeck-FCC624" alt="Linux con OpenDeck" />
 	<img src="https://img.shields.io/badge/Stream%20Deck-7.1%2B-14181D" alt="Stream Deck 7.1 o superior" />
@@ -32,7 +32,8 @@ Controla la llamada de voz de [Yapfast](https://github.com/yapfast/yapfast) desd
 | Mantener micrófono | Abre el micrófono mientras mantienes la tecla, o lo cierra | Abierto, hablando o silenciado |
 | Salir de la llamada | Sale de la llamada de voz | Si hay llamada o no |
 | Entrar en un canal de voz | Entra en el canal que elijas, cuando lo confirmas en Yapfast | Si estás en ese canal (borde verde), si hay gente en él (borde azul) o falta confirmar |
-| Miembro de la llamada | Silencia a una persona solo para ti, o vuelves a oírla | Su foto, su nombre y si la tienes silenciada |
+| Miembro de la llamada | Silencia a una persona solo para ti, o vuelves a oírla | Su foto, su nombre, si está silenciada o ensordecida, si habla (borde azul) y si la tienes silenciada |
+| Canal activo | Trae la ventana de Yapfast al frente | El nombre del canal de voz en el que estás |
 | Abrir Yapfast | Abre Yapfast o trae su ventana al frente | Icono |
 | Reproducir sonido | Reproduce un sonido del panel de sonidos para toda la llamada | Si se puede reproducir ahora |
 
@@ -142,7 +143,8 @@ El plugin de Yapfast es JavaScript sin compilar: `yapfast-plugin/plugin.js` es e
 | Al mantener | Mantener micrófono | Micrófono abierto (pulsar para hablar) |
 | Canal, o su enlace | Entrar en un canal de voz | Vacío. Si hay enlace, tiene prioridad |
 | Sonido, o su ID | Reproducir sonido | Vacío |
-| Ruta de Yapfast | Abrir Yapfast | Automática |
+| Borde azul en quien habla | Todas las teclas Miembro de la llamada | Activado |
+| Ruta de Yapfast | Abrir Yapfast y Canal activo | Automática |
 
 ### Abrir Yapfast
 
@@ -160,6 +162,10 @@ Si ya estás en otra llamada, Yapfast te pregunta si quieres cambiar.
 
 La tecla tiene el borde azul cuando hay alguien en el canal, aunque tú no estés en ninguna llamada, y verde cuando estás tú en él.
 
+### Ver el canal activo
+
+**Canal activo** muestra el nombre del canal de voz en el que estás, sin elegir nada, y cambia sola cuando cambias de canal. Al pulsarla, trae Yapfast al frente. No abre el canal: Yapfast no deja que un plugin lo haga sin un clic tuyo en su ventana.
+
 ### Reproducir un sonido
 
 Los seis sonidos de Discord ya están en **Sonido**. Yapfast no da a los plugins la lista de los de un servidor, así que esos los añades tú: elige **Añadir un sonido de un servidor...** al final de la lista, pega el ID o la dirección de su archivo, ponle nombre y servidor y pulsa **Añadir a la lista**. Solo hay que hacerlo una vez, vale para todas las teclas.
@@ -174,6 +180,8 @@ Solo suenan los que el panel de sonidos te ofrece en esa llamada: los de Discord
 2. Al entrar en una llamada, cada tecla coge a una persona y muestra su foto y su nombre. Tú no sales. Quien ya tiene tecla la conserva hasta que se va, y las que sobran quedan en gris.
 3. Pulsa una para dejar de oír a esa persona, y otra vez para volver a oírla con el volumen que tenía. Los demás la siguen oyendo y no se entera nadie.
 
+- Un micrófono rojo tachado en la esquina dice que esa persona está silenciada, por ella misma o por el servidor. Unos auriculares rojos tachados, que está ensordecida.
+- El borde azul dice quién habla. Para quitarlo o ponerlo en todas las teclas, usa **Borde azul en quien habla** en los ajustes de cualquiera de ellas.
 - Yapfast solo da a los plugins las fotos de tus amigos y de los miembros de la sala que tengas abierta. Para los demás, el plugin busca un mensaje suyo en el servidor de la llamada y saca de ahí su foto, sin usar ni guardar el texto. Va de uno en uno, unos 10 segundos por persona, y la foto queda guardada para otras veces. Si alguien nunca ha escrito en ese servidor, abre un canal de texto en el que salga en la lista de miembros.
 - Yapfast no deja a los plugins usar el silencio de su menú, así que la tecla pone el volumen de esa persona a 0. Dura hasta que cierras Yapfast.
 - Si la has silenciado desde el menú de Yapfast, la tecla lo muestra, pero al pulsarla sale el aviso: eso solo se quita en el menú.
@@ -201,7 +209,7 @@ Yapfast fija el puerto en el manifest del plugin. Si el 28765 está ocupado, Yap
 | Tema | Elgato Stream Deck | OpenDeck |
 | --- | --- | --- |
 | Ajustes y token | Los guarda Elgato | Sin cifrar, en la carpeta `settings` de su configuración |
-| Imágenes | Sin efectos secundarios | Cada cambio de imagen marca el perfil para guardarse, también cuando empiezas o dejas de hablar |
+| Imágenes | Sin efectos secundarios | Cada cambio de imagen marca el perfil para guardarse, también cuando alguien con tecla empieza o deja de hablar. El borde azul se puede desactivar |
 
 ## 🤝 Contribuciones 🤝
 

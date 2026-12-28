@@ -1,7 +1,7 @@
 {
 	"$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
 	"Name": "Yapfast Utility Streamdesk",
-	"Version": "1.1.0.0",
+	"Version": "1.2.0.0",
 	"Author": "Francisco",
 	"Actions": [
 		{
@@ -112,7 +112,7 @@
 			"UUID": "com.franciscofdez05.yapfast-utility-streamdesk.person",
 			"Icon": "imgs/actions/person",
 			"Tooltip": "Shows someone in your call, one per key, and mutes them for you alone.",
-			"PropertyInspectorPath": "ui/connection.html",
+			"PropertyInspectorPath": "ui/person.html",
 			"Controllers": [
 				"Keypad"
 			],
@@ -124,6 +124,23 @@
 				}
 			],
 			"SupportedInMultiActions": false
+		},
+		{
+			"Name": "Active channel",
+			"UUID": "com.franciscofdez05.yapfast-utility-streamdesk.channel",
+			"Icon": "imgs/actions/channel",
+			"Tooltip": "Shows the voice channel you are in, and brings Yapfast to the front.",
+			"PropertyInspectorPath": "ui/channel.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/keys/channel-joined",
+					"TitleAlignment": "bottom",
+					"FontSize": 11
+				}
+			]
 		},
 		{
 			"Name": "Open Yapfast",

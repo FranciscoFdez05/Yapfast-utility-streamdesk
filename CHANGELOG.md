@@ -1,5 +1,14 @@
 # Cambios
 
+## 1.2.0 (2026-12-28)
+
+### Añadido
+
+- Las teclas «Miembro de la llamada» muestran si esa persona está silenciada (micrófono tachado) o ensordecida (auriculares tachados).
+- Esas teclas tienen el borde azul mientras la persona habla. Se activa o desactiva para todas en los ajustes de cualquiera de ellas, con «Borde azul en quien habla». Viene activado.
+- Acción «Canal activo»: muestra el nombre del canal de voz en el que estás. Al pulsarla, trae Yapfast al frente.
+- Los datos nuevos los da el plugin de Yapfast, así que hay que actualizar los dos plugins. El de Yapfast no pide permisos nuevos.
+
 ## 1.1.0 (2026-12-26)
 
 ### Cambiado

@@ -8,7 +8,7 @@ Needs a Yapfast with plugin API 2, which means `0.6.0-nightly.20261222.32` or la
 
 | Permission | Why |
 | --- | --- |
-| `voice.read` | The keys show whether you are in a call, muted, deafened or speaking, and who else is in it and whether you have silenced them. Also whether anyone is in the voice channels chosen for the keys. |
+| `voice.read` | The keys show whether you are in a call, muted, deafened or speaking, the channel's name, and who else is in it, whether they are muted, deafened or speaking, and whether you have silenced them. Also whether anyone is in the voice channels chosen for the keys. |
 | `voice.control` | The keys mute, deafen, join a voice channel, leave the call and set one person's volume to 0 for you alone, or back. Nothing else in this permission is used: no devices, no volumes of your own. Joining waits for a click on a toast, or the plugin's keybind. |
 | `voice.soundboard` | A key plays a soundboard sound in the call. |
 | `servers.read` | The Stream Deck plugin lists your voice channels, by server, to choose one. |
@@ -43,10 +43,10 @@ Every request needs `Authorization: Bearer <token>`, with the token from **Copy 
 | `POST /v1/person/toggle?person=<id>` | `{"ok":true}`, once that person is silenced for you alone, or heard again |
 
 ```json
-{ "protocol": 1, "revision": "1767225600000-4", "inCall": true, "room": "discord:1:2", "pendingRoom": null, "muted": false, "deafened": false, "serverMuted": false, "speaking": true, "people": [{ "id": "7", "name": "Ada", "silenced": false, "avatar": null }], "occupied": ["discord:1:3"] }
+{ "protocol": 1, "revision": "1767225600000-4", "inCall": true, "room": "discord:1:2", "roomName": "Lounge", "pendingRoom": null, "muted": false, "deafened": false, "serverMuted": false, "speaking": true, "people": [{ "id": "7", "name": "Ada", "muted": false, "deafened": false, "speaking": false, "silenced": false, "avatar": null }], "occupied": ["discord:1:3"] }
 ```
 
-Commands outside a call answer 409, except joining. A channel, a sound or a person that is refused answers 422 with a `reason`. `people` leaves you out. `occupied` has the watched channels with someone in. No event tells of a volume changed in Yapfast's window, so `silenced` can take 10 seconds to follow one.
+Commands outside a call answer 409, except joining. A channel, a sound or a person that is refused answers 422 with a `reason`. `people` leaves you out; in it, `muted` counts a mute by the server too. `occupied` has the watched channels with someone in. No event tells of a volume changed in Yapfast's window, so `silenced` can take 10 seconds to follow one.
 
 ## Build and test
 

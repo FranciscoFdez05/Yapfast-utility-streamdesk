@@ -22,17 +22,31 @@ export class PersonAction extends BridgeAction {
 	/** Avatars of the people in the call, by address. */
 	private readonly avatars: Map<string, Avatar>;
 	private readonly places = new Map<string, KeyPlace>();
+	private readonly look: { hasSpeakingBorder: boolean };
 
 	constructor(services: ActionServices) {
 		const people = new Map<string, string>();
 		const avatars = new Map<string, Avatar>();
+		const look = { hasSpeakingBorder: true };
 		super(services, (...[snapshot, , keyId]) => {
 			const id = people.get(keyId);
 			const person = snapshot.call?.people?.find((other) => other.id === id);
-			return describePersonKey(person, avatars.get(person?.avatar ?? "")?.picture, snapshot);
+			return describePersonKey(person, avatars.get(person?.avatar ?? "")?.picture, snapshot, look.hasSpeakingBorder);
 		});
 		this.people = people;
 		this.avatars = avatars;
+		this.look = look;
+	}
+
+	/**
+	 * Chooses whether the keys mark who is speaking.
+	 * @param isShown Whether they do.
+	 */
+	showSpeaking(isShown: boolean): void {
+		if (this.look.hasSpeakingBorder !== isShown) {
+			this.look.hasSpeakingBorder = isShown;
+			this.redraw();
+		}
 	}
 
 	protected override redraw(): void {

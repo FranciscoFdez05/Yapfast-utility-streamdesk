@@ -30,6 +30,10 @@
 		"Name": "Miembro de la llamada",
 		"Tooltip": "Muestra a alguien de tu llamada, uno por tecla, y lo silencia solo para ti."
 	},
+	"com.franciscofdez05.yapfast-utility-streamdesk.channel": {
+		"Name": "Canal activo",
+		"Tooltip": "Muestra el canal de voz en el que estás y trae Yapfast al frente."
+	},
 	"com.franciscofdez05.yapfast-utility-streamdesk.open": {
 		"Name": "Abrir Yapfast",
 		"Tooltip": "Abre Yapfast o trae su ventana al frente."

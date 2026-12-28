@@ -224,6 +224,38 @@ describe.each(Object.keys(hosts) as (keyof typeof hosts)[])("the built plugin un
 		expect(host.printed).toBe("");
 	});
 
+	it("puts a border on whoever speaks until the setting is turned off, and a badge on the muted", async () => {
+		const { host, call, shows } = await startAll(name);
+		const ada = { id: "7", name: "Ada", silenced: false };
+		call.setPeople([{ ...ada, speaking: true }]);
+		host.key("willAppear", "person");
+		const picture = () => Buffer.from(String(host.sentTo("person", "setImage").at(-1)?.image).split(",")[1] ?? "", "base64").toString();
+		await vi.waitFor(() => expect(picture()).toContain("#3b9dff"));
+		const settings = host.globalSettings;
+		host.saveGlobalSettings({ ...settings, showSpeaking: false });
+		await shows("person", "person", "Ada");
+		host.saveGlobalSettings({ ...settings, showSpeaking: true });
+		await vi.waitFor(() => expect(picture()).toContain("#3b9dff"));
+		call.setPeople([{ ...ada, muted: true }]);
+		await vi.waitFor(() => expect(picture()).toContain("#f2545b"));
+		expect(picture()).not.toContain("#3b9dff");
+		expect(host.printed).toBe("");
+	});
+
+	it("shows the channel you are in", async () => {
+		const { host, call, shows } = await startAll(name);
+		call.change({ roomName: "Lounge" });
+		host.key("willAppear", "channel");
+		await shows("channel", "channel-joined", "Lounge");
+		call.change({ room: "discord:1:3", roomName: "Music" });
+		await shows("channel", "channel-joined", "Music");
+		call.change({ inCall: false, room: null, roomName: null });
+		await shows("channel", "channel-idle", "No call");
+		host.key("keyDown", "channel", { appPath: "/nowhere/yapfast" });
+		await vi.waitFor(() => expect(host.sentTo("channel", "showAlert")).toHaveLength(1));
+		expect(host.printed).toBe("");
+	});
+
 	it("opens the app with no token and no connection, and alerts when it can't", async () => {
 		const { host, commands, shows } = await startAll(name);
 		host.key("willAppear", "open");

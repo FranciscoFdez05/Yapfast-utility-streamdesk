@@ -92,6 +92,7 @@ const actions = {
 	join: glyphSvg(shapes.channel("#ffffff")),
 	sound: glyphSvg(shapes.effect("#ffffff")),
 	person: glyphSvg(shapes.person("#ffffff")),
+	channel: glyphSvg(`<circle cx="12" cy="12" r="10" ${stroke("#ffffff")}/><g transform="translate(5.6 5.4) scale(0.55)">${shapes.channel("#ffffff")}</g>`),
 	open: glyphSvg(shapes.open("#ffffff")),
 };
 

@@ -6,7 +6,7 @@ import type { ConnectionStatus } from "../src/bridge/bridge-monitor";
 import { parseCallState } from "../src/bridge/protocol";
 import { parseConnectionSettings } from "../src/settings/connection-settings";
 import { parseRoom, parseSound } from "../src/settings/key-settings";
-import { describeKey, wrapTitle } from "../src/ui/key-view";
+import { describeActiveChannelKey, describeKey, describePersonKey, wrapTitle } from "../src/ui/key-view";
 import { stateBody } from "./fake-yapfast";
 
 const pluginDirectory = path.join(import.meta.dirname, "..", "com.franciscofdez05.yapfast-utility-streamdesk.sdPlugin");
@@ -26,6 +26,29 @@ describe("describeKey", () => {
 
 	it("says there is no call instead of guessing", () => {
 		expect(describeKey("sound", connected({ inCall: false }))).toEqual({ image: "sound-idle", titleKey: "status.noCall.title" });
+	});
+
+	it("marks who is muted, deafened or speaking, and the border only when it is wanted", () => {
+		const draw = (changes: Record<string, unknown>, hasSpeakingBorder = true) => {
+			const person = { id: "7", name: "Ada", silenced: false, ...changes };
+			const { picture } = describePersonKey(person, undefined, connected({ people: [person] }), hasSpeakingBorder);
+			return picture && Buffer.from(picture.split(",")[1], "base64").toString();
+		};
+		expect(draw({})).toBeUndefined();
+		expect(draw({ speaking: true })).toContain("#3b9dff");
+		expect(draw({ speaking: true }, false)).toBeUndefined();
+		const [muted, deafened] = [draw({ muted: true }), draw({ muted: true, deafened: true })];
+		expect(muted).toContain("#f2545b");
+		expect(deafened).toContain("#f2545b");
+		expect(muted).not.toBe(deafened);
+		// Someone silenced who speaks is still crossed out.
+		expect(draw({ silenced: true, speaking: true })).toMatch(/M44 16 100 76[^]*#3b9dff/);
+	});
+
+	it("names the channel of the call, from the list when the Yapfast plugin is older", () => {
+		expect(describeActiveChannelKey(undefined, connected({ roomName: "Lounge" }))).toEqual({ image: "channel-joined", name: "Lounge" });
+		expect(describeActiveChannelKey("Music", connected({}))).toEqual({ image: "channel-joined", name: "Music" });
+		expect(describeActiveChannelKey(undefined, connected({}))).toEqual({ image: "warning", titleKey: "status.incompatible.title" });
 	});
 
 	it("has words for every status in every language", () => {

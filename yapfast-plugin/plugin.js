@@ -37,9 +37,9 @@ const SEARCH_AGAIN_MS = 30 * 60_000;
 /** After this long without an answer, a search is given up. */
 const SEARCH_WAIT_MS = 60_000;
 
-/** The call as the keys need it. Of everyone else, only an id, a name, an avatar and whether this account has silenced them. */
+/** The call as the keys need it. Of everyone else, only an id, a name, an avatar, whether they are muted, deafened or speaking, and whether this account has silenced them. */
 function emptyState() {
-	return { inCall: false, room: null, muted: false, deafened: false, serverMuted: false, speaking: false, ownId: null, people: [] };
+	return { inCall: false, room: null, roomName: null, muted: false, deafened: false, serverMuted: false, speaking: false, ownId: null, people: [] };
 }
 
 /** Reads `voice.state`'s answer or a `voice_state` event's payload: `null` or a `null` room is no call. */
@@ -52,12 +52,24 @@ function stateFromVoiceView(view) {
 	return {
 		inCall: true,
 		room: view.room,
+		roomName: String(view.name ?? ""),
 		muted: view.muted === true,
 		deafened: view.deafened === true,
 		serverMuted: own?.server_muted === true,
 		speaking: own?.speaking === true,
 		ownId: own?.id ?? null,
-		people: people.filter((person) => person !== own).map(({ id, name }) => ({ id, name: String(name ?? ""), silenced: false, avatar: null })),
+		people: people
+			.filter((person) => person !== own)
+			.map((person) => ({
+				id: person.id,
+				name: String(person.name ?? ""),
+				// To whoever looks at their key, a server's mute is a mute like their own.
+				muted: person.muted === true || person.server_muted === true,
+				deafened: person.deafened === true,
+				speaking: person.speaking === true,
+				silenced: false,
+				avatar: null,
+			})),
 	};
 }
 
@@ -65,6 +77,7 @@ function sameState(a, b) {
 	return (
 		a.inCall === b.inCall &&
 		a.room === b.room &&
+		a.roomName === b.roomName &&
 		a.muted === b.muted &&
 		a.deafened === b.deafened &&
 		a.serverMuted === b.serverMuted &&
@@ -202,9 +215,9 @@ const plugin = {
 	},
 
 	body() {
-		const { inCall, room, muted, deafened, serverMuted, speaking, people } = this.state;
+		const { inCall, room, roomName, muted, deafened, serverMuted, speaking, people } = this.state;
 		const pendingRoom = this.pendingJoin?.room ?? null;
-		return { protocol: PROTOCOL_VERSION, revision: this.revision(), inCall, room, pendingRoom, muted, deafened, serverMuted, speaking, people, occupied: this.occupied };
+		return { protocol: PROTOCOL_VERSION, revision: this.revision(), inCall, room, roomName, pendingRoom, muted, deafened, serverMuted, speaking, people, occupied: this.occupied };
 	},
 
 	/** Makes a call and hands over its answer, now or when it comes. */
@@ -618,6 +631,16 @@ const plugin = {
 		}
 	},
 
+	/** Notes who has started or stopped speaking, by id, all at once: each change answers a request. */
+	updateSpeaking(speaking) {
+		const { ownId, people } = this.state;
+		this.update({
+			...this.state,
+			speaking: speaking.get(ownId) ?? this.state.speaking,
+			people: people.map((person) => ({ ...person, speaking: speaking.get(person.id) ?? person.speaking })),
+		});
+	},
+
 	/** Tells whoever is waiting that something changed. */
 	announce() {
 		this.changes += 1;
@@ -711,16 +734,19 @@ yapfast.register({
 		if (events.some(({ kind, payload }) => (kind === "voice_join" || kind === "voice_leave") && plugin.watched.has(payload?.room))) {
 			plugin.refreshOccupied();
 		}
+		const speaking = new Map();
 		for (const event of events) {
 			if (event.kind === "voice_state") {
+				// It says who is speaking as well, later than the events before it.
+				speaking.clear();
 				plugin.update(plugin.withDetails(stateFromVoiceView(event.payload)));
 				plugin.searchAvatar();
 			} else if (event.kind === "speaking") {
-				const person = event.payload?.person;
-				if (typeof person === "string" && person === plugin.state.ownId) {
-					plugin.update({ ...plugin.state, speaking: event.payload.speaking === true });
-				}
+				speaking.set(event.payload?.person, event.payload?.speaking === true);
 			}
+		}
+		if (speaking.size > 0) {
+			plugin.updateSpeaking(speaking);
 		}
 		if (timers.includes(TICK_TAG)) {
 			plugin.tick();

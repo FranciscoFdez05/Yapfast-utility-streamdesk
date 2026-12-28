@@ -9,7 +9,7 @@
 <h1 align="center">Yapfast-utility-streamdesk</h1>
 
 <p align="center">
-	<a href="https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest"><img src="https://img.shields.io/badge/version-1.1.0-5B6EE1" alt="Version 1.1.0" /></a>
+	<a href="https://github.com/FranciscoFdez05/Yapfast-utility-streamdesk/releases/latest"><img src="https://img.shields.io/badge/version-1.2.0-5B6EE1" alt="Version 1.2.0" /></a>
 	<img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 and 11" />
 	<img src="https://img.shields.io/badge/Linux-with%20OpenDeck-FCC624" alt="Linux with OpenDeck" />
 	<img src="https://img.shields.io/badge/Stream%20Deck-7.1%2B-14181D" alt="Stream Deck 7.1 or later" />
@@ -32,7 +32,8 @@ Control your [Yapfast](https://github.com/yapfast/yapfast) voice call from a Str
 | Hold microphone | Opens the microphone while you hold the key, or closes it | Open, speaking or muted |
 | Leave call | Leaves the voice call | Whether there is a call |
 | Join voice channel | Joins the channel you choose, once you confirm it in Yapfast | Whether you are in it (green border), someone is in it (blue border), or you have to confirm |
-| Call member | Mutes someone for you alone, or lets you hear them again | Their picture, their name and whether you have muted them |
+| Call member | Mutes someone for you alone, or lets you hear them again | Their picture, their name, whether they are muted or deafened, whether they are speaking (blue border) and whether you have muted them |
+| Active channel | Brings Yapfast's window to the front | The name of the voice channel you are in |
 | Open Yapfast | Opens Yapfast or brings its window to the front | An icon |
 | Play sound | Plays a soundboard sound for everyone in the call | Whether it can play now |
 
@@ -142,7 +143,8 @@ The Yapfast plugin is plain JavaScript with no build step: `yapfast-plugin/plugi
 | While held | Hold microphone | Microphone open (push to talk) |
 | Channel, or its link | Join voice channel | Empty. A link goes before the list |
 | Sound, or its ID | Play sound | Empty |
-| Yapfast's path | Open Yapfast | Automatic |
+| Blue border on whoever speaks | Every Call member key | On |
+| Yapfast's path | Open Yapfast and Active channel | Automatic |
 
 ### Opening Yapfast
 
@@ -160,6 +162,10 @@ If you are already in another call, Yapfast asks whether to switch.
 
 The key has a blue border when someone is in the channel, even if you are in no call, and a green one when you are in it.
 
+### Seeing the active channel
+
+**Active channel** shows the name of the voice channel you are in, with nothing to choose, and follows you when you change channel. Pressing it brings Yapfast to the front. It doesn't open the channel: Yapfast lets no plugin do that without a click of yours in its window.
+
 ### Playing a sound
 
 Discord's own six sounds are already in **Sound**. Yapfast doesn't give plugins the list of a server's, so you add those: choose **Add a server's sound...** at the end of the list, paste the ID or the address of its file, give it a name and a server, and press **Add to the list**. Once is enough, every key shares it.
@@ -174,6 +180,8 @@ Only the sounds the soundboard offers you in that call play: Discord's, the serv
 2. When you join a call, each key takes one person and shows their picture and name. You aren't among them. Whoever has a key keeps it until they leave, and spare keys stay grey.
 3. Press one to stop hearing that person, and again to hear them at the volume they had. Everyone else still hears them, and nobody is told.
 
+- A crossed-out red microphone in the corner says that person is muted, by themselves or by the server. Crossed-out red headphones say they are deafened.
+- The blue border says who is speaking. To turn it off or on for every key, use **Blue border on whoever speaks** in the settings of any of them.
 - Yapfast only gives plugins the pictures of your friends and of the members of the conversation you have open. For anyone else, the plugin searches the call's server for a message of theirs and takes the picture from its author, without using or storing the text. It goes one by one, about 10 seconds per person, and the picture is remembered from then on. If someone has never written in that server, open a text channel that lists them as a member.
 - Yapfast doesn't let plugins use the mute in its own menu, so the key sets that person's volume to 0. It lasts until Yapfast closes.
 - If you muted them from Yapfast's menu, the key shows it, but pressing it shows the alert: only the menu can undo that.
@@ -201,7 +209,7 @@ Yapfast takes the port from the plugin's manifest. If 28765 is busy, Yapfast say
 | Topic | Elgato Stream Deck | OpenDeck |
 | --- | --- | --- |
 | Settings and token | Kept by Elgato | Unencrypted, in the `settings` folder of its configuration |
-| Images | No side effects | Every image change marks the profile to be saved, also when you start or stop speaking |
+| Images | No side effects | Every image change marks the profile to be saved, also when someone with a key starts or stops speaking. The blue border can be turned off |
 
 ## 🤝 Contributing 🤝
 

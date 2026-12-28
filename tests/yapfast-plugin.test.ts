@@ -58,6 +58,32 @@ describe.skipIf(!helperPath)("plugin.js in Yapfast's own helper", () => {
 		expect(yapfast.problems).toEqual([]);
 	});
 
+	it("tells who else is muted, deafened or speaking, and the channel's name", async () => {
+		const yapfast = await start();
+		const bridge = await connect(yapfast);
+		const adaIs = (expected: Record<string, unknown>) => vi.waitFor(() => expect(bridge.snapshot.call?.people?.[0]).toMatchObject(expected));
+		await adaIs({ id: "7", muted: false, deafened: false, speaking: false });
+		expect(bridge.snapshot.call?.roomName).toBe("Lounge");
+
+		yapfast.event("speaking", { person: "7", speaking: true });
+		await adaIs({ speaking: true });
+		expect(bridge.snapshot.call?.speaking).toBe(false);
+		// Volumes are read again, which must not lose who is speaking.
+		yapfast.tick();
+		await settle();
+		await adaIs({ speaking: true });
+		yapfast.event("speaking", { person: "7", speaking: false });
+		await adaIs({ speaking: false });
+
+		const view = voiceView();
+		const [ada, me] = view.people as Record<string, unknown>[];
+		yapfast.event("voice_state", { ...view, people: [{ ...ada, muted: true, deafened: true }, me] });
+		await adaIs({ muted: true, deafened: true });
+		yapfast.event("voice_state", { ...view, people: [{ ...ada, server_muted: true }, me] });
+		await adaIs({ muted: true, deafened: false });
+		expect(yapfast.problems).toEqual([]);
+	});
+
 	it("lists the voice channels the account may join, by server", async () => {
 		const yapfast = await start();
 		const bridge = await connect(yapfast);
@@ -117,7 +143,7 @@ describe.skipIf(!helperPath)("plugin.js in Yapfast's own helper", () => {
 	it("silences someone for this account alone, and gives their volume back", async () => {
 		const yapfast = await start((prepared) => (prepared.volumes["7"] = { percent: 150, muted: false }));
 		const bridge = await connect(yapfast);
-		const adaIs = (silenced: boolean) => vi.waitFor(() => expect(bridge.snapshot.call?.people).toEqual([{ id: "7", name: "Ada", silenced, avatar: null }]));
+		const adaIs = (silenced: boolean) => vi.waitFor(() => expect(bridge.snapshot.call?.people).toMatchObject([{ id: "7", name: "Ada", silenced, avatar: null }]));
 		await adaIs(false);
 		await bridge.run({ togglePerson: "7" });
 		await adaIs(true);
@@ -195,7 +221,7 @@ describe.skipIf(!helperPath)("plugin.js in Yapfast's own helper", () => {
 	it.each(["x", [1], { volumes: "abc", avatars: [1] }, { volumes: { 7: "loud" }, avatars: { 7: 3 } }])("does without stored data that is damaged: %j", async (stored) => {
 		const yapfast = await start((prepared) => (prepared.storage.people = stored));
 		const bridge = await connect(yapfast);
-		expect(bridge.snapshot.call?.people).toEqual([{ id: "7", name: "Ada", silenced: false, avatar: null }]);
+		expect(bridge.snapshot.call?.people).toMatchObject([{ id: "7", name: "Ada", silenced: false, avatar: null }]);
 		await expect(bridge.readAvatar("7")).rejects.toMatchObject({ failure: "refused" });
 		yapfast.volumes["7"] = { percent: 0, muted: false };
 		await bridge.run({ togglePerson: "7" });

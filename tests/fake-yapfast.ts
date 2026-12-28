@@ -63,7 +63,7 @@ export class FakeCall {
 	private body = stateBody("1-0");
 	private changes = 0;
 	private held: Incoming[] = [];
-	private people: { id: string; name: string; silenced: boolean; avatar?: string | null }[] = [
+	private people: { id: string; name: string; silenced: boolean; avatar?: string | null; muted?: boolean; deafened?: boolean; speaking?: boolean }[] = [
 		{ id: "7", name: "Ada", silenced: false },
 		{ id: "8", name: "Bob", silenced: false },
 	];

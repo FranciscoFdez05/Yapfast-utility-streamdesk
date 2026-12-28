@@ -4,6 +4,10 @@ import { supportedProtocol } from "../config";
 export type CallPerson = {
 	id: string;
 	name: string;
+	/** Whether their microphone is off, by them or by the server. An older Yapfast plugin says none of these three. */
+	muted?: boolean;
+	deafened?: boolean;
+	speaking?: boolean;
 	/** Whether this account has silenced them for itself. */
 	silenced: boolean;
 	/** Address of their avatar, which tells one picture from the next, when Yapfast knows it. */
@@ -16,6 +20,8 @@ export type CallState = {
 	inCall: boolean;
 	/** Voice channel of the call. */
 	room?: string;
+	/** Name of that channel. An older Yapfast plugin doesn't say. */
+	roomName?: string;
 	/** Voice channel that waits for the user's yes in Yapfast. */
 	pendingRoom?: string;
 	muted: boolean;
@@ -114,6 +120,7 @@ export function parseCallState(value: unknown): CallState {
 		revision: body.revision,
 		inCall: body.inCall === true,
 		room: typeof body.room === "string" ? body.room : undefined,
+		roomName: typeof body.roomName === "string" ? body.roomName : undefined,
 		pendingRoom: typeof body.pendingRoom === "string" ? body.pendingRoom : undefined,
 		muted: body.muted === true,
 		deafened: body.deafened === true,

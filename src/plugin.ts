@@ -7,6 +7,7 @@ import { OpenAppAction } from "./actions/open-app-action";
 import { PersonAction } from "./actions/person-action";
 import { PlaySoundAction } from "./actions/play-sound-action";
 import { LeaveCallAction, ToggleDeafenAction, ToggleMuteAction } from "./actions/press-actions";
+import { ShowChannelAction } from "./actions/show-channel-action";
 import { BridgeClient } from "./bridge/bridge-client";
 import { BridgeMonitor } from "./bridge/bridge-monitor";
 import { parseConnectionSettings } from "./settings/connection-settings";
@@ -49,7 +50,9 @@ streamDeck.actions.registerAction(new HoldMicrophoneAction(services));
 streamDeck.actions.registerAction(new LeaveCallAction(services));
 streamDeck.actions.registerAction(new JoinChannelAction(services));
 streamDeck.actions.registerAction(new PlaySoundAction(services));
-streamDeck.actions.registerAction(new PersonAction(services));
+const personAction = new PersonAction(services);
+streamDeck.actions.registerAction(personAction);
+streamDeck.actions.registerAction(new ShowChannelAction(services));
 streamDeck.actions.registerAction(new OpenAppAction(services));
 
 streamDeck.system.onApplicationDidLaunch(() => monitor.setAppRunning(true));
@@ -70,6 +73,8 @@ applySettings(await streamDeck.settings.getGlobalSettings());
  */
 function applySettings(stored: Parameters<typeof parseConnectionSettings>[0]): void {
 	services.soundLibrary.load(stored);
+	// Shown until the user says otherwise.
+	personAction.showSpeaking(stored.showSpeaking !== false);
 	const settings = parseConnectionSettings(stored);
 	const signature = JSON.stringify(settings ?? null);
 	if (signature !== lastSettings) {
